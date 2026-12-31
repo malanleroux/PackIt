@@ -1,0 +1,44 @@
+namespace PackIt.Core;
+
+/// <summary>One file or folder inside an archive. <see cref="Path"/> is always '/'-separated and safe to extract.</summary>
+public sealed record ArchiveItem(
+    string Path,
+    bool IsDirectory,
+    long Size,
+    long CompressedSize,
+    DateTime? Modified,
+    bool IsEncrypted,
+    string Method,
+    uint? Crc)
+{
+    public string Name => Path[(Path.LastIndexOf('/') + 1)..];
+}
+
+public sealed record ArchiveListing(string Format, bool CanModify, IReadOnlyList<ArchiveItem> Items);
+
+public readonly record struct ProgressInfo(string CurrentFile, long BytesDone, long BytesTotal);
+
+public enum ExistingFilePolicy { Overwrite, Skip, KeepBoth }
+
+public enum ZipLevel { Store, Fast, Normal, Maximum }
+
+public enum ZipEncryptionMethod
+{
+    /// <summary>Strong. Opens in 7-Zip, WinZip, WinRAR and PackIt, but possibly not in Windows Explorer.</summary>
+    Aes256,
+    /// <summary>Weak legacy "ZipCrypto". Opens everywhere, including Windows Explorer.</summary>
+    ZipCrypto,
+}
+
+public sealed record ZipOptions(
+    ZipLevel Level = ZipLevel.Normal,
+    string? Password = null,
+    ZipEncryptionMethod Encryption = ZipEncryptionMethod.Aes256);
+
+public sealed record OperationResult(int Processed, int Skipped, IReadOnlyList<string> Errors);
+
+/// <summary>An archive could not be read; the message is suitable for showing to the user.</summary>
+public class ArchiveException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>A password is missing or wrong.</summary>
+public sealed class ArchivePasswordException(string message, Exception? inner = null) : ArchiveException(message, inner);

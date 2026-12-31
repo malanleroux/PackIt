@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\PackIt.ico</ApplicationIcon>
+    <!-- Used by "dotnet publish": one exe that needs nothing installed. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The same icon again, so that windows can use it at every size. -->
+    <EmbeddedResource Include="Assets\PackIt.ico" LogicalName="PackIt.ico" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PackIt.Core\PackIt.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The helper that shows the right-click menu is packed into PackIt.exe. BuildMenu makes it. -->
+    <ProjectReference Include="..\PackIt.Menu\PackIt.Menu.csproj" ReferenceOutputAssembly="false" BuildReference="false" />
+    <EmbeddedResource Include="..\PackIt.Menu\bin\Release\net10.0-windows\win-x64\native\PackIt.Menu.dll" LogicalName="PackIt.Menu.dll" />
+  </ItemGroup>
+
+  <!-- Always the final version. A normal project reference does not do this when a whole solution is built, or in Visual Studio. -->
+  <Target Name="BuildMenu" BeforeTargets="PrepareResources">
+    <MSBuild Projects="..\PackIt.Menu\PackIt.Menu.csproj" Targets="Publish" Properties="Configuration=Release" RemoveProperties="PublishDir" />
+  </Target>
+
+  <!-- The setup file is the same program. It installs itself when "setup" is in its name. -->
+  <Target Name="MakeSetup" AfterTargets="Publish">
+    <Copy SourceFiles="$(PublishDir)PackIt.exe" DestinationFiles="$(PublishDir)PackIt-Setup.exe" />
+  </Target>
+
+</Project>
