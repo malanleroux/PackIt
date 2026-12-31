@@ -49,6 +49,7 @@ public static class SafePath
         var dir = path[..(slash + 1)];
         var name = path[(slash + 1)..];
         var ext = Path.GetExtension(name);
+        if (name.EndsWith(".tar" + ext, StringComparison.OrdinalIgnoreCase) && ext.Length > 0) ext = name[^(4 + ext.Length)..];
         var stem = name[..^ext.Length];
         for (var i = 2; ; i++)
         {

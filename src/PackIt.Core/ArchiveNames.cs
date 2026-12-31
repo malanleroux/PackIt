@@ -6,6 +6,11 @@ public static class ArchiveNames
     /// <summary>PackIt's own extension, which new files get unless the user chooses ".zip". Such a file is a normal zip with another name.</summary>
     public const string PackItExtension = ".packit";
 
+    public const string SevenZipExtension = ".7z", TarGzExtension = ".tar.gz";
+
+    /// <summary>The extensions of the files PackIt makes. The first is the default.</summary>
+    public static readonly string[] NewExtensions = [PackItExtension, ".zip", SevenZipExtension, TarGzExtension];
+
     /// <summary>The extensions of the files PackIt opens.</summary>
     public static readonly string[] Extensions =
         [".zip", PackItExtension, ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".jar", ".nupkg"];
@@ -56,16 +61,25 @@ public static class ArchiveNames
     public static string WithZipExtension(string path, string extension = PackItExtension)
     {
         path = WithoutEnd(path);
-        return Path.GetFileName(path).Length == 0 || Path.GetExtension(path).ToLowerInvariant() is ".zip" or PackItExtension or ".jar" or ".nupkg"
+        return Path.GetFileName(path).Length == 0 || NewExtensionOf(path) is not null || Path.GetExtension(path).ToLowerInvariant() is ".jar" or ".nupkg"
             ? path : path + extension;
     }
 
-    /// <summary>Turns "a.zip" into "a.packit", or the other way round. The result always has the extension, also for "a.jar.packit".</summary>
+    /// <summary>Which of the <see cref="NewExtensions"/> a name has, or null. The short ".tgz" counts as ".tar.gz".</summary>
+    public static string? NewExtensionOf(string path)
+    {
+        path = WithoutEnd(path);
+        return path.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase) ? TarGzExtension
+            : NewExtensions.FirstOrDefault(e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Turns "a.zip" into "a.packit", "a.7z" and so on. The result always has the extension, also for "a.jar.packit".</summary>
     public static string ChangeZipExtension(string path, string extension)
     {
         path = WithoutEnd(path);
         if (Path.GetFileName(path).Length == 0) return path;
-        return (Path.GetExtension(path).ToLowerInvariant() is ".zip" or PackItExtension ? WithoutEnd(path[..^Path.GetExtension(path).Length]) : path) + extension;
+        if (NewExtensionOf(path) is { } old) path = WithoutEnd(path[..^(path.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase) ? 4 : old.Length)]);
+        return path + extension;
     }
 
     /// <summary>Removes the dots and spaces at the end of a name, which Windows ignores.</summary>

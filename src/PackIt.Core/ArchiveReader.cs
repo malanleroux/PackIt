@@ -148,6 +148,14 @@ public static class ArchiveReader
         {
             throw new ArchiveException("The archive is damaged.", ex);
         }
+        try
+        {
+            source.CheckEnd();
+        }
+        catch (InvalidDataException)
+        {
+            errors.Add($"{Path.GetFileName(archivePath)}: The checksum does not match, so at least one of the files in it is damaged.");
+        }
         return new OperationResult(count, 0, errors);
 
         void Handle(ArchiveItem item, Func<Stream> open)

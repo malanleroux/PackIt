@@ -2,12 +2,12 @@ using System.Diagnostics;
 
 namespace PackIt.Core;
 
-/// <summary>Counts bytes, throttles progress reports, and is the point where cancellation is noticed.</summary>
+/// <summary>Counts bytes, throttles progress reports, and is the point where cancellation is noticed. Works from any thread.</summary>
 internal sealed class ProgressTracker(IProgress<ProgressInfo>? progress, long total, CancellationToken token)
 {
     private readonly Stopwatch _sinceReport = Stopwatch.StartNew();
     private long _done;
-    private string _file = "";
+    private volatile string _file = "";
 
     public void StartFile(string file)
     {
@@ -19,15 +19,19 @@ internal sealed class ProgressTracker(IProgress<ProgressInfo>? progress, long to
     public void Add(int bytes)
     {
         token.ThrowIfCancellationRequested();
-        _done += bytes;
+        Interlocked.Add(ref _done, bytes);
         ReportIfDue();
     }
 
     private void ReportIfDue()
     {
         if (progress is null || _sinceReport.ElapsedMilliseconds < 80) return;
-        _sinceReport.Restart();
-        progress.Report(new ProgressInfo(_file, _done, total));
+        lock (_sinceReport)
+        {
+            if (_sinceReport.ElapsedMilliseconds < 80) return;
+            _sinceReport.Restart();
+            progress.Report(new ProgressInfo(_file, Interlocked.Read(ref _done), total));
+        }
     }
 }
 
