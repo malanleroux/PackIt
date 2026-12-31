@@ -1,6 +1,6 @@
 # PackIt
 
-A Windows program for creating and extracting archives. It is built from open-source
+A free, open-source Windows program for creating and extracting archives. It is built from open-source
 components that are free to use, also commercially. `THIRD-PARTY-NOTICES.md` lists them.
 
 | | Formats |
@@ -78,3 +78,8 @@ Keep `THIRD-PARTY-NOTICES.md` with `PackIt.exe` if you pass it on; the setup fil
 - `src/PackIt`: the Windows Forms application, which is also the setup file; `Assets` holds the icon and the drawings it was made from
 - `src/PackIt.Menu`: the small native DLL that File Explorer loads to show the PackIt submenu; `PackIt.exe` contains it
 - `tests/PackIt.Tests`: tests; those that check compatibility need 7-Zip and are skipped without it
+
+## License
+
+PackIt is free to use, change and share under the [MIT license](LICENSE). The components it is built from have their own, in
+`THIRD-PARTY-NOTICES.md`.
