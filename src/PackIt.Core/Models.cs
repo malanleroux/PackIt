@@ -30,10 +30,21 @@ public enum ZipEncryptionMethod
     ZipCrypto,
 }
 
+/// <summary>How a zip is compressed. A .7z file always uses LZMA2, and a .tar.gz file Deflate.</summary>
+public enum PackMethod
+{
+    /// <summary>Opens in every zip program.</summary>
+    Deflate,
+    /// <summary>Smaller and faster, but older programs and Windows Explorer cannot open it.</summary>
+    Zstandard,
+}
+
+/// <param name="Encryption">Only for zips. A .7z file always uses AES-256.</param>
 public sealed record ZipOptions(
     ZipLevel Level = ZipLevel.Normal,
     string? Password = null,
-    ZipEncryptionMethod Encryption = ZipEncryptionMethod.Aes256);
+    ZipEncryptionMethod Encryption = ZipEncryptionMethod.Aes256,
+    PackMethod Method = PackMethod.Deflate);
 
 public sealed record OperationResult(int Processed, int Skipped, IReadOnlyList<string> Errors);
 

@@ -11,9 +11,12 @@ public sealed class MeanwhileTests : ArchiveTests
         public void Report(ProgressInfo value) { if (Interlocked.Exchange(ref _done, 1) == 0) action(); }
     }
 
-    private string BigFile(string name)
+    private string BigFile(string name, int parts = 10)
     {
-        File.WriteAllBytes(At(name), System.Security.Cryptography.RandomNumberGenerator.GetBytes(30_000_000));
+        // Large enough that work on it is still going on when the first progress is reported.
+        var part = System.Security.Cryptography.RandomNumberGenerator.GetBytes(30_000_000);
+        using var file = File.Create(At(name));
+        for (var i = 0; i < parts; i++) file.Write(part);
         return At(name);
     }
 
@@ -102,7 +105,7 @@ public sealed class MeanwhileTests : ArchiveTests
         var big = BigFile("big.bin");
         void Resize(long size) { using var f = new FileStream(big, FileMode.Open, FileAccess.Write, FileShare.ReadWrite); f.SetLength(size); }
         var options = new ZipOptions(ZipLevel.Fast, "secret");
-        ZipBuilder.Create(At("z.zip"), [big], options, new OnReport(() => Resize(40_000_000)));
+        ZipBuilder.Create(At("z.zip"), [big], options, new OnReport(() => Resize(310_000_000)));
         AssertClean(ArchiveReader.Test(At("z.zip"), "secret"));
         var ex = Assert.Throws<ArchiveException>(() => ZipBuilder.Create(At("y.zip"), [big], options, new OnReport(() => Resize(1000))));
         Assert.Contains("big.bin", ex.Message);
@@ -127,7 +130,7 @@ public sealed class MeanwhileTests : ArchiveTests
     [InlineData("a.tar.xz")]
     public void Opening_a_compressed_tar_can_be_cancelled_inside_one_large_file(string name)
     {
-        BigFile("big.bin");
+        BigFile("big.bin", parts: 1);
         SevenZipOk("a", "a.tar", "big.bin");
         SevenZipOk("a", name, "a.tar", "-mx=1");
         using var cancel = new CancellationTokenSource();
@@ -140,7 +143,7 @@ public sealed class MeanwhileTests : ArchiveTests
     [InlineData(@"C:\a\Backup 2026.12.31", @"C:\a\Backup 2026.12.31.packit")]
     [InlineData(@"C:\a\Project 1.0", @"C:\a\Project 1.0.packit")]
     [InlineData(@"C:\a\plain", @"C:\a\plain.packit")]
-    [InlineData(@"C:\a\b.7z", @"C:\a\b.7z.packit")]
+    [InlineData(@"C:\a\b.rar", @"C:\a\b.rar.packit")]
     [InlineData(@"C:\a\b.ZIP", @"C:\a\b.ZIP")]
     [InlineData(@"C:\a\b.jar", @"C:\a\b.jar")]
     [InlineData(@"C:\a\b.packit.", @"C:\a\b.packit")]

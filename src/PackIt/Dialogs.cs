@@ -78,16 +78,18 @@ internal abstract class RowDialog : Form
     }
 }
 
-/// <summary>Options for creating a zip, or for adding to one when no output path is given.</summary>
+/// <summary>Options for creating an archive, or for adding to a zip when no output path is given.</summary>
 internal sealed class ZipDialog : RowDialog
 {
-    private static readonly string[] Extensions = [ArchiveNames.PackItExtension, ".zip"]; // the first is the default
+    private static readonly string[] Extensions = ArchiveNames.NewExtensions; // the first is the default
     private readonly TextBox _path = new();
     private readonly ComboBox _type = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly ComboBox _method = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox _level = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly TextBox _password = new() { UseSystemPasswordChar = true };
     private readonly TextBox _repeat = new() { UseSystemPasswordChar = true };
     private readonly ComboBox _encryption = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label _note = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
     private readonly bool _creating;
     private readonly string[] _files;
     private int _chosen; // the type picked by the user, which counts while the name has no extension of its own
@@ -103,22 +105,22 @@ internal sealed class ZipDialog : RowDialog
         {
             _path.Text = suggestedPath;
             Row("&Save as:", WithButton(_path, Browse));
-            _type.Items.AddRange(["PackIt (.packit): PackIt's own files", "Zip (.zip): opens in any zip program"]);
+            _type.Items.AddRange(["PackIt (.packit): PackIt's own files", "Zip (.zip): opens in any zip program",
+                "7z (.7z): smallest, for 7-Zip and similar programs", "TAR.GZ (.tar.gz): for Linux and Mac"]);
             FollowName();
             Row("&File type:", _type);
-            _path.TextChanged += (_, _) => FollowName();
+            _path.TextChanged += (_, _) => { FollowName(); UpdateState(); };
             // This one also comes when the list is opened and then used with the arrow keys and Tab.
-            _type.SelectedIndexChanged += (_, _) => { if (!_following) ChangeType(); };
+            _type.SelectedIndexChanged += (_, _) => { if (!_following) ChangeType(); UpdateState(); };
         }
         _level.Items.AddRange(["Store (no compression)", "Fast", "Normal", "Maximum (slowest)"]);
         _level.SelectedIndex = (int)ZipLevel.Normal;
-        _encryption.Items.AddRange(["AES-256: strong, but may not open in Windows Explorer", "ZipCrypto: weak, but a .zip with it opens everywhere"]);
-        _encryption.SelectedIndex = 0;
+        Row("&Method:", _method);
         Row("&Compression:", _level);
         Row("&Password (optional):", _password);
         Row("&Repeat password:", _repeat);
         Row("&Encryption:", _encryption);
-        Wide(new Label { Text = "File names stay visible even when a password is set.", AutoSize = true, ForeColor = SystemColors.GrayText });
+        Wide(_note);
         Finish();
         _password.TextChanged += (_, _) => UpdateState();
         UpdateState();
@@ -128,11 +130,13 @@ internal sealed class ZipDialog : RowDialog
     public string ZipPath => _path.Text.Trim();
 
     private string Extension => Extensions[Math.Max(_type.SelectedIndex, 0)];
+    private bool Is7z => _creating && Extension == ArchiveNames.SevenZipExtension;
+    private bool IsTar => _creating && Extension == ArchiveNames.TarGzExtension;
 
     /// <summary>Shows the type that belongs to a typed extension. While there is none, that is the chosen type.</summary>
     private void FollowName()
     {
-        var typed = Array.FindIndex(Extensions, e => ArchiveNames.WithoutEnd(ZipPath).EndsWith(e, StringComparison.OrdinalIgnoreCase));
+        var typed = Array.IndexOf(Extensions, ArchiveNames.NewExtensionOf(ZipPath));
         _following = true;
         _type.SelectedIndex = typed >= 0 ? typed : _chosen;
         _following = false;
@@ -147,22 +151,51 @@ internal sealed class ZipDialog : RowDialog
     }
 
     public ZipOptions Options => new((ZipLevel)_level.SelectedIndex, _password.Text.Length == 0 ? null : _password.Text,
-        (ZipEncryptionMethod)_encryption.SelectedIndex);
+        _encryption.SelectedIndex == 1 ? ZipEncryptionMethod.ZipCrypto : ZipEncryptionMethod.Aes256,
+        !Is7z && !IsTar && _method.SelectedIndex == 1 ? PackMethod.Zstandard : PackMethod.Deflate);
 
-    private void UpdateState() => _repeat.Enabled = _encryption.Enabled = _password.Text.Length > 0;
+    /// <summary>Offers only what the chosen file type can do.</summary>
+    private void UpdateState()
+    {
+        Offer(_method, Is7z ? ["LZMA2"] : IsTar ? ["Deflate"] : ["Deflate: opens everywhere", "Zstandard: smaller, but needs a newer program"]);
+        Offer(_encryption, Is7z ? ["AES-256: strong"] : ["AES-256: strong, but may not open in Windows Explorer", "ZipCrypto: weak, but a .zip with it opens everywhere"]);
+        if (IsTar) _password.Text = _repeat.Text = "";
+        _password.Enabled = !IsTar;
+        _repeat.Enabled = _password.Text.Length > 0;
+        _encryption.Enabled = _repeat.Enabled && _encryption.Items.Count > 1;
+        _note.Text = IsTar ? "This file type cannot have a password, and files cannot be added later."
+            : Is7z ? "A password also hides the file names. Files cannot be added later."
+            : "File names stay visible even when a password is set.";
+    }
+
+    private static void Offer(ComboBox list, string[] choices)
+    {
+        if (!list.Items.Cast<string>().SequenceEqual(choices))
+        {
+            list.Items.Clear();
+            list.Items.AddRange(choices);
+            list.SelectedIndex = 0;
+        }
+        list.Enabled = choices.Length > 1;
+    }
 
     private void Browse()
     {
         using var dialog = new SaveFileDialog
         {
-            Filter = "PackIt archive (*.packit)|*.packit|Zip archive (*.zip)|*.zip", FilterIndex = Array.IndexOf(Extensions, Extension) + 1,
-            DefaultExt = Extension[1..], OverwritePrompt = false,
+            // Windows would only look at the last part of ".tar.gz", so the extension is added afterwards.
+            Filter = "PackIt archive (*.packit)|*.packit|Zip archive (*.zip)|*.zip|7z archive (*.7z)|*.7z|TAR.GZ archive (*.tar.gz)|*.tar.gz;*.tgz",
+            FilterIndex = Array.IndexOf(Extensions, Extension) + 1, AddExtension = false, OverwritePrompt = false,
         };
         try { dialog.InitialDirectory = Path.GetDirectoryName(ZipPath); dialog.FileName = Path.GetFileName(ZipPath); }
         catch (ArgumentException) { }
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        var before = Extension;
         _chosen = Math.Clamp(dialog.FilterIndex - 1, 0, Extensions.Length - 1);
-        _path.Text = ArchiveNames.WithZipExtension(dialog.FileName, Extensions[_chosen]);
+        // Another type in the list changes the extension, unless the user also typed a new one.
+        _path.Text = Extensions[_chosen] != before && ArchiveNames.NewExtensionOf(dialog.FileName) == before
+            ? ArchiveNames.ChangeZipExtension(dialog.FileName, Extensions[_chosen])
+            : ArchiveNames.WithZipExtension(dialog.FileName, Extensions[_chosen]);
         FollowName(); // also when the name stayed the same
     }
 

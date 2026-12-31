@@ -4,6 +4,7 @@ using ICSharpCode.SharpZipLib.Zip;
 using SharpCompress.Archives;
 using SharpCompress.Common;
 using SharpCompress.Readers;
+using GZipStream = System.IO.Compression.GZipStream;
 using ZipMethod = ICSharpCode.SharpZipLib.Zip.CompressionMethod;
 
 namespace PackIt.Core;
@@ -20,6 +21,9 @@ internal abstract class ArchiveSource : IDisposable
     /// <summary>Visits each entry in order. The function opens its data and is only valid during the visit.</summary>
     public abstract void Visit(Action<ArchiveItem, Func<Stream>> visitor);
 
+    /// <summary>After a visit, reads what comes after the last entry. Throws if a checksum there shows damage.</summary>
+    public virtual void CheckEnd() { }
+
     public abstract void Dispose();
 
     static ArchiveSource() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -31,10 +35,8 @@ internal abstract class ArchiveSource : IDisposable
         {
             if (LooksLikeZip(path))
             {
-                // SharpZipLib verifies AES authentication codes, so it is preferred. SharpCompress
-                // covers the rarer methods (Deflate64, LZMA, PPMd, Zstandard...).
                 var zip = new ZipSource(path, password);
-                if (zip.AllMethodsSupported) return zip;
+                if (zip.CanReadAll) return zip;
                 zip.Dispose();
             }
             return new GenericSource(path, password, token);
@@ -87,6 +89,8 @@ internal abstract class ArchiveSource : IDisposable
 internal sealed class ZipSource(string path, string? password) : ArchiveSource
 {
     private readonly ZipFile _zip = OpenZip(path, password);
+    private IArchive? _other;
+    private List<IArchiveEntry>? _otherEntries;
 
     // Other Windows programs encode accented ZipCrypto passwords in the system's ANSI code page.
     internal static readonly StringCodec Codec = StringCodec.Default.WithZipCryptoEncoding(
@@ -103,8 +107,26 @@ internal sealed class ZipSource(string path, string? password) : ArchiveSource
         return file.ReadByte() == 'M';
     }
 
-    public bool AllMethodsSupported => _zip.Cast<ZipEntry>().All(e =>
-        e.CompressionMethod is ZipMethod.Stored or ZipMethod.Deflated or ZipMethod.BZip2);
+    // SharpZipLib verifies AES authentication codes, so it is preferred. SharpCompress covers the rarer methods (Deflate64, LZMA,
+    // PPMd...).
+    private static bool IsUsual(ZipEntry e) => e.CompressionMethod is ZipMethod.Stored or ZipMethod.Deflated or ZipMethod.BZip2 || ZstandardEntry.Is(e);
+
+    /// <summary>Whether both libraries see the same files, in case both are needed.</summary>
+    public bool CanReadAll
+    {
+        get
+        {
+            if (_zip.Cast<ZipEntry>().All(IsUsual)) return true;
+            _other = ArchiveFactory.OpenArchive(path, ReaderOptions.ForFilePath with { Password = password });
+            _otherEntries = [.. _other.Entries];
+            return _otherEntries.Count == _zip.Count && !_otherEntries.Where((e, i) => e.Size != _zip[i].Size).Any();
+        }
+    }
+
+    private static string MethodName(ZipEntry e) => (int)e.CompressionMethod switch
+    {
+        9 => "Deflate64", 14 => "LZMA", 93 or 20 => "Zstandard", 95 => "XZ", 98 => "PPMd", _ => e.CompressionMethod.ToString(),
+    };
 
     public override void Visit(Action<ArchiveItem, Func<Stream>> visitor)
     {
@@ -117,14 +139,18 @@ internal sealed class ZipSource(string path, string? password) : ArchiveSource
             var isDirectory = entry.IsDirectory || entry.Name.EndsWith('\\');
             var item = new ArchiveItem(name, isDirectory, Math.Max(0, entry.Size), Math.Max(0, entry.CompressedSize),
                 ToLocal(entry.DateTime), entry.IsCrypted,
-                entry.AESKeySize > 0 ? $"{entry.CompressionMethod}, AES-{entry.AESKeySize}"
-                    : entry.IsCrypted ? $"{entry.CompressionMethod}, ZipCrypto" : entry.CompressionMethod.ToString(),
+                entry.AESKeySize > 0 ? $"{MethodName(entry)}, AES-{entry.AESKeySize}"
+                    : entry.IsCrypted ? $"{MethodName(entry)}, ZipCrypto" : MethodName(entry),
                 crc);
-            visitor(item, () => _zip.GetInputStream(entry));
+            visitor(item, () => ZstandardEntry.Is(entry) ? ZstandardEntry.Open(path, entry, password) : IsUsual(entry) ? _zip.GetInputStream(entry) : _otherEntries![(int)entry.ZipFileIndex].OpenEntryStream());
         }
     }
 
-    public override void Dispose() => _zip.Close();
+    public override void Dispose()
+    {
+        _zip.Close();
+        _other?.Dispose();
+    }
 }
 
 /// <summary>7z, RAR, TAR, compressed TAR, GZip and zips using uncommon compression methods.</summary>
@@ -133,6 +159,7 @@ internal sealed class GenericSource : ArchiveSource
     private readonly string _path;
     private readonly IArchive? _archive;
     private IReader? _reader;
+    private GZipStream? _gzip;
 
     public GenericSource(string path, string? password, CancellationToken token)
     {
@@ -145,6 +172,14 @@ internal sealed class GenericSource : ArchiveSource
             var file = new CancellableFile(path, token);
             try { _reader = ReaderFactory.OpenReader(file, options); }
             catch { file.Dispose(); throw; }
+            if (_reader.Type == ArchiveType.Tar && IsGzip(path))
+            {
+                // The library stops at the end of the tar, and so never gets to the checksum. The one in .NET lets us read on.
+                _reader.Dispose();
+                _gzip = new GZipStream(new CancellableFile(path, token), System.IO.Compression.CompressionMode.Decompress);
+                try { _reader = ReaderFactory.OpenReader(_gzip, options with { LeaveStreamOpen = true }); }
+                catch { _gzip.Dispose(); throw; }
+            }
             Format = _reader.Type.ToString().ToUpperInvariant();
         }
         else
@@ -156,6 +191,14 @@ internal sealed class GenericSource : ArchiveSource
 
     public override string Format { get; }
     public override bool IsEncrypted => _archive is { Type: ArchiveType.SevenZip, IsEncrypted: true };
+
+    public override void CheckEnd() => _gzip?.CopyTo(Stream.Null);
+
+    private static bool IsGzip(string path)
+    {
+        using var file = File.OpenRead(path);
+        return file.ReadByte() == 0x1F && file.ReadByte() == 0x8B;
+    }
 
     private static bool IsCompressedStream(string path)
     {
@@ -207,6 +250,7 @@ internal sealed class GenericSource : ArchiveSource
     public override void Dispose()
     {
         _reader?.Dispose();
+        _gzip?.Dispose();
         _archive?.Dispose();
     }
 

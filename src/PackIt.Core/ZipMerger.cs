@@ -170,7 +170,7 @@ internal static class ZipMerger
         return result;
     }
 
-    private static void WriteEnd(Stream output, long count, long size, long start, byte[] comment)
+    public static void WriteEnd(Stream output, long count, long size, long start, byte[] comment)
     {
         using var w = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
         if (count >= ushort.MaxValue || size >= uint.MaxValue || start >= uint.MaxValue)

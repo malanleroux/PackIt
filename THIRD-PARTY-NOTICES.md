@@ -8,6 +8,9 @@ copyright and licence text accompany copies of the software.
 - .NET runtime, Copyright © .NET Foundation and Contributors: https://github.com/dotnet/runtime
 - Windows Forms, Copyright © .NET Foundation and Contributors: https://github.com/dotnet/winforms
 
+PackIt also contains the LZMA encoder of the LZMA SDK 26.00 by Igor Pavlov, with small changes. It is in the public domain:
+https://www.7-zip.org/sdk.html
+
 The right-click menu is built with Visual Studio, which adds a small part of the Microsoft C++ runtime library to it.
 
 ## MIT License

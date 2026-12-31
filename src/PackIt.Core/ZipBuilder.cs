@@ -1,15 +1,9 @@
-using System.IO.Compression;
-using ICSharpCode.SharpZipLib.Zip;
-using ZipMethod = ICSharpCode.SharpZipLib.Zip.CompressionMethod;
-
 namespace PackIt.Core;
 
-/// <summary>Creates and modifies standard .zip files.</summary>
+/// <summary>Creates .zip, .7z and .tar.gz files, and modifies .zip files.</summary>
 public static class ZipBuilder
 {
-    private sealed record Input(string EntryName, string SourcePath, bool IsDirectory, long Size, DateTime Modified);
-
-    /// <summary>Creates a zip from files and folders. An existing file is replaced only once the new one is complete.</summary>
+    /// <summary>Creates an archive from files and folders. The extension decides which kind. An existing file is replaced only once the new one is complete.</summary>
     public static OperationResult Create(string zipPath, IEnumerable<string> sources, ZipOptions? options = null,
         IProgress<ProgressInfo>? progress = null, CancellationToken token = default)
     {
@@ -24,7 +18,7 @@ public static class ZipBuilder
         if (!replace && File.Exists(zipPath)) throw AppearedMeanwhile(zipPath);
         var inputs = Collect(sources, zipPath, "", token);
         var tracker = new ProgressTracker(progress, inputs.Sum(i => i.Size), token);
-        ReplaceSafely(zipPath, replace, temp => Write(temp, inputs, options ?? new ZipOptions(), tracker));
+        ReplaceSafely(zipPath, replace, temp => Write(temp, ArchiveNames.NewExtensionOf(zipPath), inputs, options ?? new ZipOptions(), tracker));
         return new OperationResult(inputs.Count(i => !i.IsDirectory), 0, []);
     }
 
@@ -45,7 +39,7 @@ public static class ZipBuilder
             var added = temp + "2";
             try
             {
-                Write(added, inputs, options ?? new ZipOptions(), tracker);
+                Write(added, null, inputs, options ?? new ZipOptions(), tracker);
                 ZipMerger.Merge(zipPath, added, name => !replaced.Contains(SafePath.Normalize(name)), temp, tracker);
             }
             finally
@@ -93,100 +87,23 @@ public static class ZipBuilder
     private static ArchiveException AppearedMeanwhile(string path) =>
         new($"Another program made {Path.GetFileName(path)} in the meantime. That file was left as it is, and no new zip was made. Try again, or choose another name.");
 
-    private static void Write(string path, List<Input> inputs, ZipOptions options, ProgressTracker tracker)
+    private static void Write(string path, string? extension, List<InputFile> inputs, ZipOptions options, ProgressTracker tracker)
     {
-        if (options.Password?.Any(c => c is < ' ' or > '~') == true)
+        var hasPassword = !string.IsNullOrEmpty(options.Password);
+        if (extension == ArchiveNames.TarGzExtension && hasPassword)
+            throw new ArgumentException("A .tar.gz file cannot have a password. Choose another file type.");
+        if (extension != ArchiveNames.SevenZipExtension && options.Password?.Any(c => c is < ' ' or > '~') == true)
             throw new ArgumentException("Use only unaccented letters, digits and symbols in the password. "
                 + "Programs disagree on how to encode other characters, so the zip might not open elsewhere.");
-        using var output = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
-        if (string.IsNullOrEmpty(options.Password)) WritePlain(output, inputs, options, tracker);
-        else WriteEncrypted(output, inputs, options, tracker);
+        using var output = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 128 * 1024);
+        if (extension == ArchiveNames.SevenZipExtension) SevenZipWriter.Write(output, inputs, options.Level, hasPassword ? options.Password : null, tracker);
+        else if (extension == ArchiveNames.TarGzExtension) TarGzWriter.Write(output, inputs, options.Level, tracker);
+        else ZipWriter.Write(output, inputs, options, tracker);
     }
 
-    private static void WritePlain(Stream output, List<Input> inputs, ZipOptions options, ProgressTracker tracker)
+    private static List<InputFile> Collect(IEnumerable<string> sources, string zipPath, string prefix, CancellationToken token)
     {
-        var level = options.Level switch
-        {
-            ZipLevel.Store => CompressionLevel.NoCompression,
-            ZipLevel.Fast => CompressionLevel.Fastest,
-            ZipLevel.Maximum => CompressionLevel.SmallestSize,
-            _ => CompressionLevel.Optimal,
-        };
-        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-        foreach (var input in inputs)
-        {
-            tracker.StartFile(input.EntryName);
-            var entry = zip.CreateEntry(input.EntryName, level);
-            entry.LastWriteTime = input.Modified;
-            if (input.IsDirectory) continue;
-            using var source = new TrackedReadStream(OpenInput(input.SourcePath), tracker);
-            using var target = entry.Open();
-            source.CopyTo(target, 128 * 1024);
-        }
-    }
-
-    private static void WriteEncrypted(Stream output, List<Input> inputs, ZipOptions options, ProgressTracker tracker)
-    {
-        // Closed only when all went well. Closing it halfway fails too, which would hide the reason, such as a cancel.
-        var zip = new ZipOutputStream(output) { IsStreamOwner = false, UseZip64 = UseZip64.Dynamic, Password = options.Password };
-        zip.SetLevel(options.Level switch { ZipLevel.Store => 0, ZipLevel.Fast => 1, ZipLevel.Maximum => 9, _ => 6 });
-        foreach (var input in inputs)
-        {
-            tracker.StartFile(input.EntryName);
-            if (input.IsDirectory)
-            {
-                zip.PutNextEntry(MakeEntry(input, options));
-            }
-            else
-            {
-                using var source = new TrackedReadStream(OpenInput(input.SourcePath), tracker);
-                // The size comes before the data, so a file that is still growing is taken as it is now.
-                var size = source.Length;
-                zip.PutNextEntry(MakeEntry(input with { Size = size }, options));
-                CopyExactly(source, zip, size, input.SourcePath);
-            }
-            zip.CloseEntry();
-        }
-        zip.Dispose();
-    }
-
-    private static void CopyExactly(Stream source, Stream target, long size, string path)
-    {
-        var buffer = new byte[128 * 1024];
-        while (size > 0)
-        {
-            var read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, size));
-            if (read == 0) throw new ArchiveException($"{path} became smaller while it was being compressed. Try again when no other program is changing it.");
-            target.Write(buffer, 0, read);
-            size -= read;
-        }
-    }
-
-    private static ZipEntry MakeEntry(Input input, ZipOptions options)
-    {
-        var entry = new ZipEntry(input.EntryName) { DateTime = input.Modified, IsUnicodeText = true };
-        if (input.IsDirectory)
-        {
-            entry.CompressionMethod = ZipMethod.Stored;
-            entry.Size = 0;
-            return entry;
-        }
-        entry.Size = input.Size;
-        entry.CompressionMethod = options.Level == ZipLevel.Store ? ZipMethod.Stored : ZipMethod.Deflated;
-        if (!string.IsNullOrEmpty(options.Password))
-        {
-            entry.IsCrypted = true;
-            if (options.Encryption == ZipEncryptionMethod.Aes256) entry.AESKeySize = 256;
-        }
-        return entry;
-    }
-
-    private static FileStream OpenInput(string path) =>
-        new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 128 * 1024, FileOptions.SequentialScan);
-
-    private static List<Input> Collect(IEnumerable<string> sources, string zipPath, string prefix, CancellationToken token)
-    {
-        var inputs = new List<Input>();
+        var inputs = new List<InputFile>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources.Select(s => Path.TrimEndingDirectorySeparator(Path.GetFullPath(s))).Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -205,7 +122,7 @@ public static class ZipBuilder
         void AddFolder(DirectoryInfo dir, string entryName)
         {
             token.ThrowIfCancellationRequested();
-            inputs.Add(new Input(entryName + "/", dir.FullName, true, 0, ClampTime(dir.LastWriteTime)));
+            inputs.Add(new InputFile(entryName + "/", dir.FullName, true, 0, ClampTime(dir.LastWriteTime)));
             foreach (var child in dir.EnumerateFileSystemInfos())
             {
                 if (child is DirectoryInfo sub)
@@ -223,7 +140,7 @@ public static class ZipBuilder
         void AddFile(FileInfo file, string entryName)
         {
             if (file.FullName.Equals(zipPath, StringComparison.OrdinalIgnoreCase)) return;
-            inputs.Add(new Input(entryName, file.FullName, false, file.Length, ClampTime(file.LastWriteTime)));
+            inputs.Add(new InputFile(entryName, file.FullName, false, file.Length, ClampTime(file.LastWriteTime)));
         }
     }
 

@@ -6,6 +6,7 @@ components that are free to use, also commercially. `THIRD-PARTY-NOTICES.md` lis
 | | Formats |
 |---|---|
 | Create and modify | ZIP and PACKIT (optional AES-256 or ZipCrypto password) |
+| Create | 7z (optional AES-256 password, which also hides the file names) and TAR.GZ |
 | Open and extract | ZIP, PACKIT, 7z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ, GZ |
 
 ## Install
@@ -25,8 +26,19 @@ You can also use `PackIt.exe` by itself without installing it.
 
 Drop files on the window to compress them, or an archive to open it.
 
-New archives are `.packit` files, unless you choose `.zip` under **File type**. A `.packit` file is a normal zip with another
+New archives are `.packit` files, unless you choose another type under **File type**. A `.packit` file is a normal zip with another
 name: someone without PackIt can rename it to `.zip` and open it with any zip program.
+
+| File type | Method | Choose it for |
+|---|---|---|
+| `.packit`, `.zip` | Deflate | Archives that open everywhere |
+| `.packit`, `.zip` | Zstandard | Smaller archives that are still made fast. Windows Explorer and older programs cannot open them |
+| `.7z` | LZMA2 | The smallest archives. They take longer to make, and need 7-Zip, PackIt or a similar program |
+| `.tar.gz` | Deflate | Linux and Mac |
+
+PackIt compresses on all processor cores but one, so that the PC stays usable. With 7z, more cores only help when there is more
+than one block of data: 4 MB with Fast, 16 MB with Normal and 64 MB with Maximum. Each of those cores needs about 13 times as
+much memory as the block; PackIt uses fewer cores if that would take more than a quarter of the PC's memory.
 
 To open other archives by double-clicking them, right-click one in File Explorer, choose **Open with > Choose another app**,
 and pick `PackIt.exe`.
@@ -63,8 +75,10 @@ Keep `THIRD-PARTY-NOTICES.md` with `PackIt.exe` if you pass it on; the setup fil
 
 - AES-256 zips may not open in Windows Explorer. If the recipient has nothing else, choose the file type Zip together with
   ZipCrypto, which is weak.
-- Passwords for new zips must be unaccented, because programs disagree on how to encode other characters.
-- Split archives, and AES zips that use LZMA or other rare compression methods, are not supported.
+- Files cannot be added to or deleted from a 7z or TAR.GZ archive. Make a new one instead.
+- TAR.GZ archives cannot have a password.
+- Passwords for new `.packit` and `.zip` files must be unaccented, because programs disagree on how to encode other characters.
+- Split archives, and encrypted zips that use LZMA or other rare compression methods, are not supported.
 - **Send to** can pass on about 32,000 characters of file paths, often around 200 files. With more, Windows does nothing and
   shows no message. The PackIt submenu has no such limit.
 - The PackIt submenu does not appear on drives. The submenu and **Un-PackIt** do not appear on PCs with an ARM processor.
@@ -74,7 +88,7 @@ Keep `THIRD-PARTY-NOTICES.md` with `PackIt.exe` if you pass it on; the setup fil
 
 ## Layout
 
-- `src/PackIt.Core`: the engine, with no user interface
+- `src/PackIt.Core`: the engine, with no user interface; `Lzma` holds the public domain LZMA encoder by Igor Pavlov
 - `src/PackIt`: the Windows Forms application, which is also the setup file; `Assets` holds the icon and the drawings it was made from
 - `src/PackIt.Menu`: the small native DLL that File Explorer loads to show the PackIt submenu; `PackIt.exe` contains it
 - `tests/PackIt.Tests`: tests; those that check compatibility need 7-Zip and are skipped without it
