@@ -42,7 +42,7 @@ internal sealed class TarHeader
     public DateTime? Modified { get; private set; }
     public bool IsSparse { get; private set; }
 
-    /// <summary>A block with a long name is empty, which only damage does. Then the name is the start of it, as far as it fits in the header.</summary>
+    /// <summary>A block that holds a long name is empty, which only damage does. Then the name is the start of it, as far as it fits in the header.</summary>
     public bool HasLostName { get; private set; }
 
     /// <summary>This is no file. It tells something about all files after it.</summary>
@@ -266,6 +266,7 @@ internal sealed class TarHeader
                 {
                     var found = Parse(text);
                     records.AddRange(found);
+                    hasLostName |= size > 0 && found.Count == 0;
                     paxBlock = block;
                     // What comes last counts.
                     if (found.Any(r => r.Key == Path)) longName = null;
@@ -372,6 +373,7 @@ internal sealed class TarHeader
             (_ahead, _data, _padding, HasPassedData) = (null, 0, 0, false);
             // A tar ends with two empty blocks. Old programs leave anything behind those, up to the end of a record. So data right after the
             // first one, or after that record, shows that there were zeros in the place of a header.
+            var isMore = false;
             var (start, endOfRecord) = (_position, (_position + BlockSize + RecordSize - 1) / RecordSize * RecordSize);
             while (true)
             {
@@ -384,8 +386,11 @@ internal sealed class TarHeader
                         _ahead = block;
                         return true;
                     }
-                    if (at == start || at >= endOfRecord) HasPassedData = true;
+                    if (read < BlockSize) return false; // some programs add a line of text, such as a checksum
+                    if (at == start) HasPassedData = true;
+                    isMore |= at >= endOfRecord;
                 }
+                else if (isMore && read == BlockSize) HasPassedData = true; // the real end comes after it
                 if (read < BlockSize) return false;
             }
         }

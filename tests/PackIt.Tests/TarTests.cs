@@ -150,6 +150,46 @@ public sealed class TarTests : ArchiveTests
         Assert.Single(ArchiveReader.Extract(At(name), At("out"), paths: ["a"]).Errors);
     }
 
+    [Theory]
+    [InlineData("a.tar"), InlineData("a.tar.gz")]
+    public void A_chosen_folder_that_is_not_complete_is_noticed(string name)
+    {
+        var hole = Entry("d/b", "2");
+        hole.AsSpan(0, 512).Clear();
+        foreach (var tar in new[] { Make(name, Entry("d/a", "1"), hole, Entry("d/c", "3"), End), Make("cut." + name, Entry("d/a", "1")) })
+        {
+            Assert.Single(ArchiveReader.Extract(tar, At("out"), paths: ["d"]).Errors);
+            Assert.Equal("1", Extracted(tar, "d/a"));
+        }
+    }
+
+    [Theory]
+    [InlineData(40), InlineData(512), InlineData(900)]
+    public void Something_behind_the_end_is_no_damage(int length)
+    {
+        // Firmware of Samsung has a line with a checksum there.
+        var tar = Make("a.tar.md5", Entry("a", "1"), End, new byte[10240 - 1024 - 1024], [.. Enumerable.Repeat((byte)'5', length)]);
+        AssertClean(ArchiveReader.Test(tar));
+        Assert.Equal("TAR", ArchiveReader.List(tar).Format);
+    }
+
+    [Fact]
+    public void A_link_to_a_link()
+    {
+        var tar = Make("a.tar", Entry("a", "old"), Entry("h1", type: Hard, link: "a"), Entry("h2", type: Hard, link: "h1"), Entry("soft", type: Symbolic, link: "h1"), Entry("a", "new"), End);
+        Assert.Equal(("old", "old", "old", "new"), (Extracted(tar, "h1"), Extracted(tar, "h2"), Extracted(tar, "soft"), Extracted(tar, "a")));
+    }
+
+    [Fact]
+    public void A_long_name_of_pax_that_is_lost()
+    {
+        var name = new string('n', 150) + ".txt";
+        var record = $"{name.Length + 10} path={name}\n";
+        Assert.Equal([name], Paths(Make("a.tar", Entry("pax", record, 'x'), Entry(name, "1"), End)));
+        AssertClean(ArchiveReader.Test(At("a.tar")));
+        Assert.Single(ArchiveReader.Test(Make("a.tar", Entry("pax", new string('\0', record.Length), 'x'), Entry(name, "1"), End)).Errors);
+    }
+
     [Fact]
     public void A_long_name_that_is_lost()
     {

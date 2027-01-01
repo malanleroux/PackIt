@@ -201,7 +201,8 @@ public static class ArchiveReader
         }
         try
         {
-            source.CheckEnd(isWhole: selection is null || left > 0);
+            // A chosen folder may have had more in it than what the list shows.
+            source.CheckEnd(isWhole: selection is null || left > 0 || items.Any(i => i.IsDirectory || !selection.Contains(i.Path)));
         }
         catch (InvalidDataException)
         {

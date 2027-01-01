@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = 此 zip 已损坏或不常见，因此无法更改。您可以将其解压并新建一个。
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= 无法检查带密码的文件。请测试新的压缩包，以确认它们是否完好。
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= 部分文件无法检查，例如带密码的文件。请测试新的压缩包，以确认它们是否完好。
 
 Waiting for another PackIt window that uses this zip...
 = 正在等待另一个使用此 zip 的 PackIt 窗口...

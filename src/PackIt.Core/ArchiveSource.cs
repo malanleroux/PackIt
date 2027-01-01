@@ -29,7 +29,7 @@ internal abstract class ArchiveSource : IDisposable
     public virtual bool IsCheckedAtEnd => false;
 
     /// <summary>After a visit, reads what comes after the last entry. Throws if a checksum there shows damage.</summary>
-    /// <param name="isWhole">Whether everything was wanted, and not only some items that were all there.</param>
+    /// <param name="isWhole">Whether everything was wanted, or all of a folder, and not only some files that were all there.</param>
     public virtual void CheckEnd(bool isWhole) { }
 
     /// <summary>Writes a copy of the archive with the changes to <paramref name="target"/>, a new file. Only if <see cref="CanModify"/>.</summary>

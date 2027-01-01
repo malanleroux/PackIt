@@ -82,7 +82,8 @@ internal sealed class TarContents(Func<Stream> open, string method, bool isPacke
                 if (file is not null && target == path) continue; // the same file was packed twice
                 links.Add(new Link(item with { Size = 0 }, number, target, shown, file));
                 last[path] = number;
-                files.Remove(path);
+                if (file is { } same) files[path] = same;
+                else files.Remove(path);
                 continue;
             }
             last[path] = number;
@@ -158,7 +159,7 @@ internal sealed class TarContents(Func<Stream> open, string method, bool isPacke
     }
 
     /// <summary>After a visit, throws if it did not get to a proper end.</summary>
-    /// <param name="isWhole">Whether everything was wanted. Otherwise it does not matter if other files are missing.</param>
+    /// <param name="isWhole">Whether everything was wanted, or all of a folder. Otherwise it does not matter if other files are missing.</param>
     public void CheckEnd(bool isWhole)
     {
         if (!_isAtEnd) return;

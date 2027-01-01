@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = Deze zip kan niet worden gewijzigd, omdat hij beschadigd of ongebruikelijk is. U kunt hem uitpakken en een nieuwe maken.
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= Bestanden met een wachtwoord konden niet worden gecontroleerd. Test het nieuwe archief om te zien of ze in orde zijn.
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= Sommige geredde bestanden konden niet worden gecontroleerd, zoals die met een wachtwoord. Test het nieuwe archief om te zien of ze in orde zijn.
 
 Waiting for another PackIt window that uses this zip...
 = Wachten op een ander PackIt-venster dat deze zip gebruikt...

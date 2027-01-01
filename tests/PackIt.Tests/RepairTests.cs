@@ -235,22 +235,25 @@ public sealed class RepairTests : ArchiveTests
 
     /// <summary>The list at the end has the same facts, so nothing is lost. Whatever counts as saved has to be there afterwards.</summary>
     [Theory]
-    [InlineData(""), InlineData("large"), InlineData("secret")]
+    [InlineData(""), InlineData("large"), InlineData("large, sizes follow"), InlineData("secret")]
     public void A_damaged_header_in_front_of_a_file(string kind)
     {
-        if (kind == "large")
+        var password = kind == "secret" ? kind : null;
+        if (password is null && kind != "")
         {
-            using var zip = new ICSharpCode.SharpZipLib.Zip.ZipOutputStream(File.Create(At("a.zip"))) { UseZip64 = ICSharpCode.SharpZipLib.Zip.UseZip64.On };
+            Stream file = File.Create(At("a.zip"));
+            using var zip = new ICSharpCode.SharpZipLib.Zip.ZipOutputStream(kind == "large" ? file : new ForwardOnly(file)) { UseZip64 = ICSharpCode.SharpZipLib.Zip.UseZip64.On };
             for (var i = 0; i < Names.Length; i++)
             {
                 zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry(Names[i]) { IsUnicodeText = true });
                 zip.Write(Contents(i));
             }
         }
-        else Make(new ZipOptions(Password: kind));
+        else Make(new ZipOptions(Password: password));
         var bytes = File.ReadAllBytes(At("a.zip"));
         var start = bytes.AsSpan().IndexOf("b/three.txt"u8) - 30;
-        for (var i = 4; i < 26; i++)
+        int[] fields = password is null && kind != "" ? [.. Enumerable.Range(4, 22), .. Enumerable.Range(30 + "b/three.txt".Length + 4, 16)] : [.. Enumerable.Range(4, 22)];
+        foreach (var i in fields)
         {
             var damaged = bytes.ToArray();
             damaged[start + i] ^= 0x15;
@@ -258,13 +261,59 @@ public sealed class RepairTests : ArchiveTests
             var result = Repair();
             var count = 0;
             foreach (var n in Enumerable.Range(0, Names.Length))
-                try { if (ArchiveReader.ReadStart(At("new.zip"), Names[n], int.MaxValue, kind).AsSpan().SequenceEqual(Contents(n))) count++; }
+                try { if (ArchiveReader.ReadStart(At("new.zip"), Names[n], int.MaxValue, password).AsSpan().SequenceEqual(Contents(n))) count++; }
                 catch (ArchiveException) { }
             Assert.True(result.Saved == count, $"byte {i}: {result.Saved} saved, and {count} can be read");
             // A method that does not exist makes it no header at all. Then the file is lost, but not without a word.
             Assert.True(count == 4 || (i is 8 or 9 && result.Lost.Count == 1), $"byte {i}: {count}");
-            AssertClean(ArchiveReader.Test(At("new.zip"), kind));
+            AssertClean(ArchiveReader.Test(At("new.zip"), password));
         }
+    }
+
+    /// <summary>The header before the file is right, so nothing is lost here either.</summary>
+    [Theory]
+    [InlineData(ZipLevel.Normal), InlineData(ZipLevel.Store)]
+    public void One_wrong_bit_in_the_list(ZipLevel level)
+    {
+        Make(new ZipOptions(level));
+        var bytes = File.ReadAllBytes(At("a.zip"));
+        var start = LastIndexOf(bytes, "b/three.txt"u8) - 46;
+        for (var bit = 6 * 8; bit < 28 * 8; bit++)
+        {
+            var damaged = bytes.ToArray();
+            damaged[start + bit / 8] ^= (byte)(1 << bit % 8);
+            File.WriteAllBytes(At("a.zip"), damaged);
+            var result = Repair();
+            Assert.True((result.Saved, result.Lost.Count, result.Warning) == (4, 0, null), $"bit {bit}: {result}");
+            AssertClean(ArchiveReader.Test(At("new.zip")));
+            Assert.Equal(Contents(2), ArchiveReader.ReadStart(At("new.zip"), Names[2], int.MaxValue));
+            if (bit % 8 == 1 && File.Exists(SevenZip)) SevenZipOk("t", "new.zip");
+        }
+    }
+
+    [Theory]
+    [InlineData("Deflate64"), InlineData("LZMA")]
+    public void A_method_that_cannot_be_checked_gives_a_warning(string method)
+    {
+        if (!File.Exists(SevenZip)) return;
+        Make(new ZipOptions());
+        File.Delete(At("a.zip"));
+        SevenZipOk("a", "a.zip", At("in/four.txt"), "-mm=" + method);
+        Assert.NotNull(Repair().Warning);
+    }
+
+    [Fact]
+    public void A_wrong_bit_without_a_list()
+    {
+        Make(new ZipOptions());
+        Damage("a.zip", b =>
+        {
+            b[6] ^= 1; // encrypted, it says
+            b[7] ^= 0x10;
+            return b[..b.AsSpan().LastIndexOf("PK\x5\x6"u8)][..^200];
+        });
+        Assert.Equal(4, Repair().Saved);
+        AssertHas("new.zip", null, 0, 1, 2, 3);
     }
 
     [Fact]

@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = この zip は壊れているか特殊なため、変更できません。展開して新しく作り直せます。
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= パスワード付きのファイルは確認できませんでした。新しいアーカイブをテストして、問題がないか確かめてください。
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= パスワード付きのファイルなど、一部のファイルは確認できませんでした。新しいアーカイブをテストして、問題がないか確かめてください。
 
 Waiting for another PackIt window that uses this zip...
 = この zip を使っている別の PackIt ウィンドウを待っています...
