@@ -50,7 +50,7 @@ public sealed class SplitTests : ArchiveTests
     {
         SevenZipOk("a", type, "-v90k", "-psecret", name, "data");
         AssertClean(ArchiveReader.Extract(At(name + ".001"), At("out"), "secret"));
-        AssertSameAsData(At("out/data"));
+        AssertSameAsData(At("out/data"), name == "a.zip" ? Clock.SevenZipWrote : Clock.Same);
     }
 
     [Fact]

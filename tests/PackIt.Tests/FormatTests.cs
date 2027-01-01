@@ -84,7 +84,7 @@ public abstract class CompatibilityTests : DifficultFiles
         SevenZipOk(["t", archive, .. key]);
         SevenZipOk(["x", archive, "-otheirs", .. key]);
         if (name.EndsWith(".gz")) SevenZipOk("x", At("theirs/a.tar"), "-otar");
-        AssertSameAsData(At(name.EndsWith(".gz") ? "tar" : "theirs"));
+        AssertSameAsData(At(name.EndsWith(".gz") ? "tar" : "theirs"), name is "a.zip" or "a.packit" ? Clock.SevenZipRead : Clock.Same);
 
         if (password is not null) Assert.Throws<ArchivePasswordException>(() => ArchiveReader.Extract(archive, At("no"), "wrong"));
     }
