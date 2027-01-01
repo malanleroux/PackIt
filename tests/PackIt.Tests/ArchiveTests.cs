@@ -59,7 +59,13 @@ public abstract class ArchiveTests : IDisposable
         Assert.True(code == 0, output);
     }
 
-    protected void AssertSameAsData(string folder)
+    /// <summary>
+    /// A zip holds the time on the clock. 7-Zip always uses the clock of today for that, so in winter it is an hour off for a date in summer.
+    /// PackIt uses the clock of that date, as Windows does when it shows one.
+    /// </summary>
+    protected enum Clock { Same, SevenZipWrote, SevenZipRead }
+
+    protected void AssertSameAsData(string folder, Clock clock = Clock.Same)
     {
         static string[] Tree(string d) => Directory.EnumerateFileSystemEntries(d, "*", SearchOption.AllDirectories)
             .Select(p => Path.GetRelativePath(d, p)).Order(StringComparer.Ordinal).ToArray();
@@ -68,7 +74,10 @@ public abstract class ArchiveTests : IDisposable
         {
             var copy = Path.Combine(folder, Path.GetRelativePath(_data, file));
             Assert.Equal(File.ReadAllBytes(file), File.ReadAllBytes(copy));
-            Assert.Equal(File.GetLastWriteTimeUtc(file), File.GetLastWriteTimeUtc(copy), TimeSpan.FromSeconds(2));
+            var date = File.GetLastWriteTimeUtc(file);
+            var difference = TimeZoneInfo.Local.GetUtcOffset(date) - TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow);
+            var expected = clock switch { Clock.SevenZipWrote => date - difference, Clock.SevenZipRead => date + difference, _ => date };
+            Assert.Equal(expected, File.GetLastWriteTimeUtc(copy), TimeSpan.FromSeconds(2));
         }
     }
 
@@ -102,7 +111,7 @@ public sealed class WriteTests : ArchiveTests
     {
         ZipBuilder.Create(At("a.zip"), [_data], new ZipOptions(level, password, method));
         SevenZipOk("x", "a.zip", "-oout", "-p" + password);
-        AssertSameAsData(At("out/data"));
+        AssertSameAsData(At("out/data"), Clock.SevenZipRead);
     }
 }
 
@@ -130,7 +139,7 @@ public sealed class ForeignReadTests : ArchiveTests
         var password = switches.Contains("-psecret") ? "secret" : null;
         AssertClean(ArchiveReader.Test(At(name), password));
         AssertClean(ArchiveReader.Extract(At(name), At("out"), password));
-        AssertSameAsData(At("out/data"));
+        AssertSameAsData(At("out/data"), name == "a.zip" && !switches.Contains("-mtp=1") ? Clock.SevenZipWrote : Clock.Same);
         var listed = ArchiveReader.List(At(name), password).Items.Single(i => i.Name == "hello.txt");
         Assert.Equal(TextDate, listed.Modified!.Value, TimeSpan.FromSeconds(2));
         if (password is null) return;
@@ -168,7 +177,7 @@ public sealed class ForeignReadTests : ArchiveTests
         SevenZipOk("a", "z.zip", _data);
         Assert.Contains("data/größe é.txt", Files("z.zip"));
         AssertClean(ArchiveReader.Extract(At("z.zip"), At("out")));
-        AssertSameAsData(At("out/data"));
+        AssertSameAsData(At("out/data"), Clock.SevenZipWrote);
         ZipBuilder.Delete(At("z.zip"), ["data/größe é.txt"]);
         Assert.Equal(["data/hello.txt", "data/sub/random.bin", "data/sub/zero.bin", "data/ünïcödé 日本.txt"], Files("z.zip"));
     }

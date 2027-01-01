@@ -35,25 +35,59 @@ internal sealed class CommandLine(RegistryKey environment, string folder, Func<S
 
     public void Enable()
     {
+        // Several windows that open right after an update all want to do this.
+        using var others = new Mutex(false, "PackIt command line");
+        try { others.WaitOne(); }
+        catch (AbandonedMutexException) { /* one of them was ended by force. Now it is our turn. */ }
+        try { PutInPlace(); }
+        finally { others.ReleaseMutex(); }
+    }
+
+    private void PutInPlace()
+    {
         Directory.CreateDirectory(folder);
         if (!IsCurrent)
         {
-            var unfinished = _tool + ".new";
-            using (var from = tool())
-            using (var to = File.Create(unfinished)) from.CopyTo(to);
-            BusyFile.Retry(() => File.Move(unfinished, _tool, overwrite: true));
+            try
+            {
+                using (var from = tool())
+                using (var to = File.Create(Unfinished)) from.CopyTo(to);
+                try { BusyFile.Retry(() => File.Move(Unfinished, _tool, overwrite: true)); }
+                catch (Exception ex) when (IsBusy(ex))
+                {
+                    var old = MoveAside();
+                    try { BusyFile.Retry(() => File.Move(Unfinished, _tool)); }
+                    catch { File.Move(old, _tool); throw; }
+                }
+            }
+            finally { BusyFile.DeleteTemporary(Unfinished); }
         }
-        File.WriteAllText(_owner, exePath);
+        if (!File.Exists(_owner) || File.ReadAllText(_owner) != exePath) File.WriteAllText(_owner, exePath);
         if (!Folders.Any(IsOurs)) SetFolders([.. Folders.SkipLast(Folders[^1].Length == 0 ? 1 : 0), folder]);
     }
 
     public void Disable()
     {
+        // If this fails, the rest stays too, so that it can be tried again.
+        try { BusyFile.Retry(() => { if (File.Exists(_tool)) File.Delete(_tool); }); }
+        catch (Exception ex) when (IsBusy(ex)) { MoveAside(); }
         if (Folders.Any(IsOurs)) SetFolders([.. Folders.Where(f => !IsOurs(f))]);
         if (!Directory.Exists(folder)) return;
-        BusyFile.Retry(() => File.Delete(_tool));
+        File.Delete(Unfinished);
         File.Delete(_owner);
         if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+    }
+
+    private string Unfinished => _tool + ".new";
+
+    private static bool IsBusy(Exception ex) => ex is IOException or UnauthorizedAccessException;
+
+    /// <summary>While a command is still running, its program cannot be deleted or replaced, but it can be moved.</summary>
+    private string MoveAside()
+    {
+        var old = TempFolders.ForOldProgram(".exe");
+        File.Move(_tool, old);
+        return old;
     }
 
     /// <summary>After PackIt was replaced by a newer version or moved, does the same with the small program.</summary>

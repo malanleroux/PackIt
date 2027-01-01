@@ -162,8 +162,9 @@ internal sealed class CabSource : ArchiveSource
             // The checksum may be left out. Some programs include the reserved bytes, others do not.
             if (checksum != 0 && checksum != Checksum(header.AsSpan(4, 4), Checksum(block, 0)) && checksum != Checksum(header.AsSpan(4), Checksum(block, 0)))
                 throw Damaged.Checksum();
-            (_data, _used) = (new byte[size], 0);
-            _codec.Unpack(block, _data);
+            var data = new byte[size];
+            _codec.Unpack(block, data);
+            (_data, _used) = (data, 0); // only now, because a damaged block must not be read
         }
 
         private static uint Checksum(ReadOnlySpan<byte> data, uint checksum)

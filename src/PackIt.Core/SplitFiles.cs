@@ -33,8 +33,12 @@ public static partial class SplitFiles
     /// <summary>Whether this is a part of an archive that was simply cut: ".001", ".002" and so on.</summary>
     public static bool IsPart(string path) => Cut().IsMatch(path);
 
-    /// <summary>Removes the number of a part: "a.7z.001" gives "a.7z", and "a.part1.rar" gives "a.rar". Other names stay as they are.</summary>
-    public static string WithoutNumber(string path) => IsPart(path) ? path[..path.LastIndexOf('.')] : RarPart().Replace(path, ".rar");
+    /// <summary>Whether <paramref name="path"/> is one of the files that <paramref name="archive"/> is cut into.</summary>
+    internal static bool IsPartOf(string path, string archive) => IsPart(path) && WithoutNumber(path).Equals(archive, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Removes the number of a part: "a.7z.001" gives "a.7z", "a.z01" gives "a.zip", and "a.part1.rar" gives "a.rar". Other names stay as they are.</summary>
+    public static string WithoutNumber(string path) =>
+        IsPart(path) ? path[..path.LastIndexOf('.')] : ZipPart().IsMatch(path) ? Path.ChangeExtension(path, ".zip") : RarPart().Replace(path, ".rar");
 
     /// <summary>The parts of an archive that are there, from the first one. None if the first is missing.</summary>
     internal static List<string> PartsOf(string archive)
@@ -66,8 +70,10 @@ public static partial class SplitFiles
         if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return null;
         var zip = new List<string>();
         while (Path.ChangeExtension(path, $".z{zip.Count + 1:D2}") is var next && File.Exists(next)) zip.Add(next);
-        if (zip.Count == 0 && File.Exists(path)) return null;
-        return File.Exists(path) ? [.. zip, path] : throw Missing(path);
+        if (!File.Exists(path)) throw Missing(path);
+        // Files of an older archive can still be there, beside a zip that is whole or has fewer parts.
+        if (zip.Count > 0 && SplitZip.CountFiles(path) is { } count && count <= zip.Count) zip = [.. zip.Take((int)Math.Max(count - 1, 0))];
+        return zip.Count == 0 ? null : [.. zip, path];
     }
 
     /// <summary>The library finds the parts of a RAR archive by itself, but only from the first one.</summary>

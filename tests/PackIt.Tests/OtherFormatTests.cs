@@ -151,4 +151,33 @@ public sealed class OtherFormatTests : IDisposable
         Assert.True(ArchiveNames.IsArchive(name));
         Assert.Equal(Path.Combine(_root, folder), ArchiveNames.FolderFor(Path.Combine(_root, name)));
     }
+
+    [Fact]
+    public void A_cut_tar_Z_is_noticed()
+    {
+        var archive = Sample("files.tar.Z");
+        File.WriteAllBytes(archive, File.ReadAllBytes(archive)[..47_746]);
+        Assert.NotEmpty(ErrorsOf(archive));
+    }
+
+    [Fact]
+    public void A_hostile_disc_does_not_fill_the_memory()
+    {
+        var archive = Sample("udf102.iso");
+        var disc = File.ReadAllBytes(archive);
+        var changed = 0;
+        const int count = 268, length = 441; // of the partitions, and of the description of the first one
+        for (var at = 0; at < disc.Length; at += 2048)
+        {
+            if (disc[at] != 6 || disc[at + 1] != 0 || disc[at + 212 + 1] != 8) continue; // the description of the disc
+            changed++;
+            disc.AsSpan(at + count, 4).Fill(0xFF);
+            disc[at + length] = 0;
+        }
+        File.WriteAllBytes(archive, disc);
+        Assert.True(changed > 0);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.NotEmpty(ArchiveReader.List(archive).Items); // from the other list on the disc
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 50 << 20);
+    }
 }

@@ -61,7 +61,7 @@ PackIt cannot repair this type of archive. You can still extract it: the files t
 = O PackIt não consegue reparar este tipo de arquivo compactado. Você ainda pode extraí-lo: os arquivos que não estão danificados serão extraídos.
 
 Nothing in this archive can be saved.
-= Nada neste arquivo compactado pode ser salvo.
+= Não é possível recuperar nada deste arquivo compactado.
 
 This type of archive cannot have a password.
 = Este tipo de arquivo compactado não pode ter senha.
@@ -148,7 +148,7 @@ The archive ends too early or cannot be read any further. Files that came after 
 = O arquivo compactado termina cedo demais ou não pode mais ser lido. Os arquivos que vinham depois foram perdidos, e seus nomes não são conhecidos.
 
 At least one of the saved files is damaged, but this type of archive does not tell which.
-= Pelo menos um dos arquivos salvos está danificado, mas este tipo de arquivo compactado não informa qual.
+= Pelo menos um dos arquivos recuperados está danificado, mas este tipo de arquivo compactado não informa qual.
 
 This .xz file uses a feature that PackIt does not know.
 = Este arquivo .xz usa um recurso que o PackIt não conhece.
@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = Este zip não pode ser alterado porque está danificado ou é incomum. Você pode extraí-lo e criar um novo.
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= Os arquivos com senha não puderam ser verificados. Teste o novo arquivo compactado para saber se estão em ordem.
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= Alguns dos arquivos recuperados não puderam ser verificados, como os que têm senha. Teste o novo arquivo compactado para saber se estão em ordem.
 
 Waiting for another PackIt window that uses this zip...
 = Aguardando outra janela do PackIt que usa este zip...
@@ -289,7 +289,7 @@ AES-256: strong
 = AES-256: forte
 
 AES-256: strong, but may not open in Windows Explorer
-= AES-256: forte, mas pode não abrir no Explorador do Windows
+= AES-256: forte, mas pode não abrir no Explorador de Arquivos
 
 ZipCrypto: weak, but a .zip with it opens everywhere
 = ZipCrypto: fraco, mas um .zip assim abre em qualquer lugar
@@ -418,7 +418,7 @@ Drop files or folders here to pack them\n\nor drop an archive here to open it
 = Solte arquivos ou pastas aqui para compactá-los\n\nou solte um arquivo compactado aqui para abri-lo
 
 Search in this archive
-= Pesquisar neste arquivo
+= Pesquisar neste arquivo compactado
 
 New
 = Novo
@@ -431,6 +431,18 @@ From a folder...
 
 Open
 = Abrir
+
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
 
 Open an archive (Ctrl+O)
 = Abrir um arquivo compactado (Ctrl+O)
@@ -490,7 +502,7 @@ Packed
 = Compactado
 
 Modified
-= Modificado
+= Data de modificação
 
 Type
 = Tipo
@@ -553,7 +565,7 @@ Copied. You can paste the files now, for example in File Explorer.
 = Copiado. Agora você pode colar os arquivos, por exemplo no Explorador de Arquivos.
 
 Add to this archive
-= Adicionar a este arquivo
+= Adicionar a este arquivo compactado
 
 Open or compress
 = Abrir ou compactar
@@ -688,7 +700,7 @@ Later
 = &Verificar agora
 
 Not available, because this is the PackIt for Intel and AMD processors. Download the one for ARM PCs instead.
-= Não disponível, porque este é o PackIt para processadores Intel e AMD. Baixe o de PCs com ARM.
+= Não disponível, porque este é o PackIt para processadores Intel e AMD. Em vez dele, baixe a versão para PCs com ARM.
 
 under Show more options
 = em Mostrar mais opções
@@ -712,7 +724,7 @@ Show PackIt in the "&Send to" menu
 = Mostrar o PackIt no menu "&Enviar para"
 
 Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
-= Envie arquivos ao PackIt para compactá-los, ou um arquivo compactado para abri-lo. Clique com o botão direito em arquivos para encontrar Enviar para {0}.
+= Envie arquivos ao PackIt para compactá-los, ou um arquivo compactado para abri-lo. Clique com o botão direito em arquivos para encontrar "Enviar para" {0}.
 
 &Open .packit files with PackIt
 = &Abrir arquivos .packit com o PackIt
@@ -808,7 +820,7 @@ Repairing
 = Reparando
 
 {0:N0} file was saved.|{0:N0} files were saved.
-= {0:N0} arquivo foi salvo.|{0:N0} arquivos foram salvos.
+= {0:N0} arquivo foi recuperado.|{0:N0} arquivos foram recuperados.
 
 {0:N0} file was damaged and is lost:|{0:N0} files were damaged and are lost:
 = {0:N0} arquivo estava danificado e foi perdido:|{0:N0} arquivos estavam danificados e foram perdidos:
@@ -866,3 +878,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = O GitHub não informou a versão mais nova.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Uma parte deste arquivo compactado está tão danificada que os nomes nela não podem ser lidos. Podem faltar arquivos, e um arquivo recuperado ao lado dessa parte pode estar danificado.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Um dos arquivos recuperados pode estar danificado, mas este tipo de arquivo compactado não informa qual.
+
+PackIt cannot extract this special kind of file.
+= O PackIt não consegue extrair este tipo especial de arquivo.
+
+This is a link to {0}, which PackIt cannot make.
+= Este é um link para {0}, que o PackIt não consegue criar.
+
+The mark at the end of this archive is not there, so files may be missing.
+= A marca no fim deste arquivo compactado não está lá, portanto podem faltar arquivos.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= A lista de arquivos no fim deste arquivo compactado sumiu. Se o arquivo compactado termina cedo demais, os arquivos que vinham depois estão perdidos, e seus nomes não são conhecidos.
+
+Another program is using the clipboard. Try again.
+= Outro programa está usando a área de transferência. Tente novamente.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Outro programa está usando os arquivos, por isso {0} não pôde recuperar o nome antigo. Agora ele se chama {1}.

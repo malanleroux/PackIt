@@ -53,6 +53,7 @@ internal sealed class SetupDialog : RowDialog
         if (Messages.Show(null, T("Do you want to uninstall PackIt?\n\nYour archives stay where they are."), StockIconId.Help, uninstall, T("Cancel")) != uninstall) return;
         var program = installer.Uninstall();
         Settings.Delete();
+        TempFolders.DeleteOld(all: true);
         RightClickMenu.TellExplorer();
         Messages.Show(null, T("PackIt was uninstalled."), StockIconId.Info);
         Installer.DeleteWhenClosed(program);

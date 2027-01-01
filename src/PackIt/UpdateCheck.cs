@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 
@@ -15,6 +16,13 @@ internal sealed class UpdateCheck(string settings, Version current, HttpMessageH
 {
     /// <summary>Always leads to the newest release.</summary>
     public const string DownloadPage = "https://github.com/malanleroux/PackIt/releases/latest";
+
+    /// <summary>The PackIt for ARM PCs has files of its own. Another one would take away the right-click menu there.</summary>
+    public static string HowToUpdate(bool isInstalled, Architecture processor)
+    {
+        var text = isInstalled ? T("Download PackIt-Setup.exe, close PackIt, and run the file.") : T("Download PackIt.exe, close PackIt, and replace the file you use now.");
+        return processor != Architecture.Arm64 ? text : text.Replace("PackIt-Setup.exe", "PackIt-Setup-arm64.exe").Replace("PackIt.exe", "PackIt-arm64.exe");
+    }
 
     private const string EnabledValue = "CheckForUpdates", LastValue = "LastUpdateCheck", NewestValue = "NewestVersion", SkippedValue = "SkippedVersion";
 

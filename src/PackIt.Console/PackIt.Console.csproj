@@ -26,9 +26,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PackIt.Core\PackIt.Core.csproj" />
-    <!-- T("...") gives a text in the language of the user. -->
-    <!-- See Program.cs. -->
+    <!-- See Program.cs. The flag makes Windows look for libraries only in its own folder. It works for those that the linker knows, and
+         .NET would otherwise look for these itself, first of all beside the program. -->
     <LinkerArg Include="/DEPENDENTLOADFLAG:0x800" />
+    <DirectPInvoke Include="kernel32;ntdll;shell32;advapi32;user32;gdi32;ole32" />
+    <NativeLibrary Include="kernel32.lib;ntdll.lib;shell32.lib;advapi32.lib;user32.lib;gdi32.lib;ole32.lib" />
+    <!-- T("...") gives a text in the language of the user. -->
     <Using Include="PackIt.Core.Texts" Static="true" />
   </ItemGroup>
 

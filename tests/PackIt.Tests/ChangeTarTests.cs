@@ -123,4 +123,80 @@ public sealed class ChangeTarTests : DifficultFiles
         Assert.Equal(bytes, File.ReadAllBytes(At("a.tar.gz")));
         Assert.Throws<ArgumentException>(() => ZipBuilder.Add(At("a.tar.gz"), [Path.Combine(_data, "hello.txt")], options: new ZipOptions(Password: "x")));
     }
+
+    private static readonly System.Text.Encoding Old = System.Text.Encoding.Latin1;
+
+    /// <summary>A tar with names as an old system writes them.</summary>
+    private void MakeOld(params string[] names)
+    {
+        var tar = new MemoryStream();
+        foreach (var name in names)
+        {
+            var header = new byte[512];
+            Old.GetBytes(name).CopyTo(header, 0);
+            "0000644\0"u8.CopyTo(header.AsSpan(100));
+            "00000000001\0"u8.CopyTo(header.AsSpan(124));
+            header[156] = (byte)'0';
+            header.AsSpan(148, 8).Fill((byte)' ');
+            System.Text.Encoding.ASCII.GetBytes(Convert.ToString(header.Sum(b => b), 8).PadLeft(6, '0') + "\0").CopyTo(header, 148);
+            tar.Write(header);
+            tar.Write([(byte)'x', .. new byte[511]]);
+        }
+        tar.Write(new byte[1024]);
+        File.WriteAllBytes(At("a.tar"), tar.ToArray());
+    }
+
+    [Fact]
+    public void Names_that_are_not_UTF8_survive()
+    {
+        MakeOld("d/ä.txt", "d/ö.txt", "d/a:b.log", "d/a?b.log", "d/plain.txt");
+        ZipBuilder.Rename(At("a.tar"), "d", "e/f");
+        var bytes = File.ReadAllBytes(At("a.tar"));
+        foreach (var name in new[] { "e/f/ä.txt", "e/f/ö.txt", "e/f/a:b.log", "e/f/a?b.log", "e/f/plain.txt" }) Assert.True(bytes.AsSpan().IndexOf(Old.GetBytes(name)) >= 0, name);
+        // Both look the same in PackIt, so there is no telling which one was meant.
+        Assert.Throws<ArchiveException>(() => ZipBuilder.Delete(At("a.tar"), ["e/f/\uFFFD.txt"]));
+        Assert.Throws<ArchiveException>(() => ZipBuilder.Rename(At("a.tar"), "e/f/a_b.log", "e/f/c.log"));
+        Assert.Equal(bytes, File.ReadAllBytes(At("a.tar")));
+    }
+
+    [Fact]
+    public void Only_the_same_name_is_replaced()
+    {
+        MakeOld("Makefile", "makefile", "x");
+        File.WriteAllText(At("makefile"), "new");
+        ZipBuilder.Add(At("a.tar"), [At("makefile")]);
+        Assert.Equal(["Makefile", "x", "makefile"], ArchiveReader.List(At("a.tar")).Items.Select(i => i.Path));
+        ZipBuilder.Delete(At("a.tar"), ["makefile"]);
+        ZipBuilder.Add(At("a.tar"), [At("makefile")]);
+        Assert.Equal(["x", "makefile"], ArchiveReader.List(At("a.tar")).Items.Select(i => i.Path));
+    }
+
+    [Theory]
+    [InlineData("a.tar"), InlineData("a.tar.gz")]
+    public void Links_become_copies(string name)
+    {
+        Make(name, TarEntryFormat.Gnu);
+        AssertClean(ArchiveReader.Test(At(name)));
+        AssertClean(ArchiveReader.Extract(At(name), At("out")));
+        foreach (var file in new[] { "run.sh", "same.sh", "link" }) Assert.Equal("#!/bin/sh", File.ReadAllText(At("out/data/" + file)));
+        AssertClean(ArchiveReader.Extract(At(name), At("one"), paths: ["data/same.sh"]));
+        Assert.Equal("#!/bin/sh", File.ReadAllText(At("one/data/same.sh")));
+    }
+
+    [Fact]
+    public void What_cannot_be_extracted_is_told()
+    {
+        using (var tar = new TarWriter(File.Create(At("a.tar")), TarEntryFormat.Pax))
+        {
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.SymbolicLink, "outside") { LinkName = "../../secret.txt" });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.SymbolicLink, "circle") { LinkName = "circle" });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.Fifo, "pipe"));
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "GNUSparseFile.0/holes", new Dictionary<string, string> { ["GNU.sparse.major"] = "1", ["GNU.sparse.name"] = "holes", ["GNU.sparse.realsize"] = "9999" }) { DataStream = new MemoryStream([1, 2, 3]) });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "fine") { DataStream = new MemoryStream([1]) });
+        }
+        AssertClean(ArchiveReader.Test(At("a.tar"))); // nothing is wrong with it
+        var result = ArchiveReader.Extract(At("a.tar"), At("out"));
+        Assert.Equal(["circle", "holes", "outside", "pipe"], result.Errors.Select(e => e.Split(':')[0]).Order());
+        Assert.Equal(["fine"], Directory.GetFiles(At("out")).Select(Path.GetFileName));
+    }
 }

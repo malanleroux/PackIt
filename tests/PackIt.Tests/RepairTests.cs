@@ -193,4 +193,164 @@ public sealed class RepairTests : ArchiveTests
         public override void SetLength(long value) => throw new NotSupportedException();
         protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
     }
+
+    /// <summary>Ten files in a tar, and where the header of the fourth is.</summary>
+    private int MakeTar()
+    {
+        using (var tar = new TarWriter(File.Create(At("a.tar")), TarEntryFormat.Ustar))
+            for (var i = 0; i < 10; i++) tar.WriteEntry(new UstarTarEntry(TarEntryType.RegularFile, $"f{i:D3}.txt") { DataStream = new MemoryStream(Contents(i)) });
+        return File.ReadAllBytes(At("a.tar")).AsSpan().IndexOf("f003.txt"u8);
+    }
+
+    [Theory]
+    [InlineData("one byte", 9), InlineData("zeros", 9), InlineData("more", 9), InlineData("cut", 3), InlineData("no end", 10)]
+    public void Damage_in_a_tar_is_never_silent(string kind, int saved)
+    {
+        var at = MakeTar();
+        AssertClean(ArchiveReader.Test(At("a.tar")));
+        Assert.Null(Repair("a.tar").Warning);
+        Damage("a.tar", b =>
+        {
+            switch (kind)
+            {
+                case "one byte": b[at] ^= 1; return b;
+                case "zeros": b.AsSpan(at, 512).Clear(); return b;
+                case "more": b.AsSpan(at - 2000, 2512).Fill(0xFF); return b;
+                case "cut": return b[..at];
+                default: return b[..(b.AsSpan().LastIndexOfAnyExcept((byte)0) / 512 * 512 + 512)];
+            }
+        });
+        Assert.Single(Problems());
+        var result = Repair("a.tar");
+        Assert.Equal(saved, result.Saved);
+        Assert.NotNull(result.Warning);
+        AssertClean(ArchiveReader.Test(At("new.tar")));
+
+        IReadOnlyList<string> Problems()
+        {
+            try { return ArchiveReader.Test(At("a.tar")).Errors; }
+            catch (ArchiveException ex) { return [ex.Message]; }
+        }
+    }
+
+    /// <summary>The list at the end has the same facts, so nothing is lost. Whatever counts as saved has to be there afterwards.</summary>
+    [Theory]
+    [InlineData(""), InlineData("large"), InlineData("large, sizes follow"), InlineData("secret")]
+    public void A_damaged_header_in_front_of_a_file(string kind)
+    {
+        var password = kind == "secret" ? kind : null;
+        if (password is null && kind != "")
+        {
+            Stream file = File.Create(At("a.zip"));
+            using var zip = new ICSharpCode.SharpZipLib.Zip.ZipOutputStream(kind == "large" ? file : new ForwardOnly(file)) { UseZip64 = ICSharpCode.SharpZipLib.Zip.UseZip64.On };
+            for (var i = 0; i < Names.Length; i++)
+            {
+                zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry(Names[i]) { IsUnicodeText = true });
+                zip.Write(Contents(i));
+            }
+        }
+        else Make(new ZipOptions(Password: password));
+        var bytes = File.ReadAllBytes(At("a.zip"));
+        var start = bytes.AsSpan().IndexOf("b/three.txt"u8) - 30;
+        int[] fields = password is null && kind != "" ? [.. Enumerable.Range(4, 22), .. Enumerable.Range(30 + "b/three.txt".Length + 4, 16)] : [.. Enumerable.Range(4, 22)];
+        foreach (var i in fields)
+        {
+            var damaged = bytes.ToArray();
+            damaged[start + i] ^= 0x15;
+            File.WriteAllBytes(At("a.zip"), damaged);
+            var result = Repair();
+            var count = 0;
+            foreach (var n in Enumerable.Range(0, Names.Length))
+                try { if (ArchiveReader.ReadStart(At("new.zip"), Names[n], int.MaxValue, password).AsSpan().SequenceEqual(Contents(n))) count++; }
+                catch (ArchiveException) { }
+            Assert.True(result.Saved == count, $"byte {i}: {result.Saved} saved, and {count} can be read");
+            // A method that does not exist makes it no header at all. Then the file is lost, but not without a word.
+            Assert.True(count == 4 || (i is 8 or 9 && result.Lost.Count == 1), $"byte {i}: {count}");
+            AssertClean(ArchiveReader.Test(At("new.zip"), password));
+        }
+    }
+
+    /// <summary>The header before the file is right, so nothing is lost here either.</summary>
+    [Theory]
+    [InlineData(ZipLevel.Normal), InlineData(ZipLevel.Store)]
+    public void One_wrong_bit_in_the_list(ZipLevel level)
+    {
+        Make(new ZipOptions(level));
+        var bytes = File.ReadAllBytes(At("a.zip"));
+        var start = LastIndexOf(bytes, "b/three.txt"u8) - 46;
+        for (var bit = 6 * 8; bit < 28 * 8; bit++)
+        {
+            var damaged = bytes.ToArray();
+            damaged[start + bit / 8] ^= (byte)(1 << bit % 8);
+            File.WriteAllBytes(At("a.zip"), damaged);
+            var result = Repair();
+            Assert.True((result.Saved, result.Lost.Count, result.Warning) == (4, 0, null), $"bit {bit}: {result}");
+            AssertClean(ArchiveReader.Test(At("new.zip")));
+            Assert.Equal(Contents(2), ArchiveReader.ReadStart(At("new.zip"), Names[2], int.MaxValue));
+            if (bit % 8 == 1 && File.Exists(SevenZip)) SevenZipOk("t", "new.zip");
+        }
+    }
+
+    [Theory]
+    [InlineData("Deflate64"), InlineData("LZMA")]
+    public void A_method_that_cannot_be_checked_gives_a_warning(string method)
+    {
+        if (!File.Exists(SevenZip)) return;
+        Make(new ZipOptions());
+        File.Delete(At("a.zip"));
+        SevenZipOk("a", "a.zip", At("in/four.txt"), "-mm=" + method);
+        Assert.NotNull(Repair().Warning);
+    }
+
+    [Fact]
+    public void A_wrong_bit_without_a_list()
+    {
+        Make(new ZipOptions());
+        Damage("a.zip", b =>
+        {
+            b[6] ^= 1; // encrypted, it says
+            b[7] ^= 0x10;
+            return b[..b.AsSpan().LastIndexOf("PK\x5\x6"u8)][..^200];
+        });
+        Assert.Equal(4, Repair().Saved);
+        AssertHas("new.zip", null, 0, 1, 2, 3);
+    }
+
+    [Fact]
+    public void A_wrong_checksum_in_the_list()
+    {
+        Make(new ZipOptions());
+        Damage("a.zip", b => { b[LastIndexOf(b, "b/three.txt"u8) - 46 + 16] ^= 1; return b; });
+        Assert.Equal(4, Repair().Saved);
+        AssertHas("new.zip", null, 0, 1, 2, 3);
+    }
+
+    [Fact]
+    public void Damage_that_confuses_the_library_costs_one_file()
+    {
+        // A table of codes that makes it look outside its own.
+        var data = Convert.FromHexString("9D5605A907DBE33A63A0322750A4A3BD8C6EC827CC1FDEEA75CF27DDF84AC5C74127F25BA8C3D267018BE0A0F0A9247266B97CF75452DF7D781B3338B3054218DB6BE629B14715C89B6125403E3DF9CCABB5773ECDCE72EF4774");
+        Directory.CreateDirectory(At("in"));
+        File.WriteAllBytes(At("in/bad"), data);
+        File.WriteAllBytes(At("in/good"), Contents(0));
+        ZipBuilder.Create(At("a.zip"), [At("in/bad"), At("in/good")], new ZipOptions(ZipLevel.Store));
+        Damage("a.zip", b =>
+        {
+            b[8] = 8; // as if it is compressed
+            b[b.AsSpan().IndexOf("PK\x1\x2"u8) + 10] = 8;
+            return b;
+        });
+        var result = Repair();
+        Assert.Equal((1, "bad"), (result.Saved, Assert.Single(result.Lost)));
+    }
+
+    [Fact]
+    public void A_zip_without_its_list_says_that_more_may_be_lost()
+    {
+        Make(new ZipOptions());
+        Damage("a.zip", b => b[..b.AsSpan().IndexOf("b/three.txt"u8)]); // right after a whole file, and in the header of the next
+        var result = Repair();
+        Assert.Equal(2, result.Saved);
+        Assert.NotNull(result.Warning);
+    }
 }

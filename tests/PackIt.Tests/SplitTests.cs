@@ -50,7 +50,7 @@ public sealed class SplitTests : ArchiveTests
     {
         SevenZipOk("a", type, "-v90k", "-psecret", name, "data");
         AssertClean(ArchiveReader.Extract(At(name + ".001"), At("out"), "secret"));
-        AssertSameAsData(At("out/data"));
+        AssertSameAsData(At("out/data"), name == "a.zip" ? Clock.SevenZipWrote : Clock.Same);
     }
 
     [Fact]
@@ -124,4 +124,62 @@ public sealed class SplitTests : ArchiveTests
     [InlineData(@"C:\x\a.tar.gz.001", @"C:\x\a")]
     [InlineData(@"C:\x\a.part01.rar", @"C:\x\a")]
     public void The_folder_is_named_after_the_whole(string archive, string expected) => Assert.Equal(expected, ArchiveNames.FolderFor(archive, look: false));
+
+    [Fact]
+    public void A_part_of_it_cannot_go_into_itself()
+    {
+        ZipBuilder.Create(At("a.7z"), [_data], new ZipOptions(PartSize: 300_000));
+        var before = File.ReadAllBytes(At("a.7z.001"));
+        Assert.Contains("a.7z.001", Assert.Throws<ArchiveException>(() => ZipBuilder.Create(At("a.7z"), [At("a.7z.001")], new ZipOptions(PartSize: 100_000))).Message);
+        Assert.Equal(before, File.ReadAllBytes(At("a.7z.001")));
+    }
+
+    [Fact]
+    public void Parts_that_cannot_get_their_name_back_are_not_deleted()
+    {
+        ZipBuilder.Create(At("a.7z"), [_data], new ZipOptions(PartSize: 300_000));
+        var before = File.ReadAllBytes(At("a.7z.001"));
+        // Another program holds the second part, and then the first one under its temporary name.
+        using var second = File.Open(At("a.7z.002"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        FileStream? first = null;
+        using var stop = new CancellationTokenSource();
+        var other = new Thread(() =>
+        {
+            while (first is null && !stop.IsCancellationRequested)
+                try { first = Directory.GetFiles(_root, "*.old0").Select(f => File.Open(f, FileMode.Open, FileAccess.Read, FileShare.Read)).FirstOrDefault(); }
+                catch (IOException) { /* not yet */ }
+        }) { Priority = ThreadPriority.Highest };
+        other.Start();
+        var error = Assert.ThrowsAny<Exception>(() => ZipBuilder.Create(At("a.7z"), [_data], new ZipOptions(PartSize: 200_000)));
+        stop.Cancel();
+        other.Join();
+        first?.Dispose();
+        var left = Files("*").Single(f => File.ReadAllBytes(At(f)).SequenceEqual(before));
+        if (left != "a.7z.001") Assert.Contains(left, error.Message);
+    }
+
+    [Fact]
+    public void Old_parts_that_are_read_only_go_too()
+    {
+        ZipBuilder.Create(At("a.7z"), [_data], new ZipOptions(PartSize: 300_000));
+        File.SetAttributes(At("a.7z.001"), FileAttributes.ReadOnly);
+        ZipBuilder.Create(At("a.7z"), [_data], new ZipOptions(PartSize: 400_000));
+        Assert.Equal(["a.7z.001", "a.7z.002"], Files("*"));
+    }
+
+    [Fact]
+    public void Files_of_an_older_archive_beside_a_zip_are_ignored()
+    {
+        ZipBuilder.Create(At("whole.zip"), [_data]);
+        CutAsWinZip(File.ReadAllBytes(At("whole.zip")), 200_000);
+        File.Copy(At("cut.z02"), At("cut.z04"));
+        AssertClean(ArchiveReader.Test(At("cut.zip"))); // one too many
+        File.Copy(At("whole.zip"), At("cut.zip"), overwrite: true);
+        AssertClean(ArchiveReader.Extract(At("cut.zip"), At("out")));
+        AssertSameAsData(At("out/data"));
+        Assert.True(ArchiveReader.List(At("cut.zip")).CanModify);
+    }
+
+    [Fact]
+    public void Repair_of_one_in_parts_gives_a_whole_zip() => Assert.Equal("a (repaired).zip", Path.GetFileName(ArchiveRepair.NameFor(At("a.z01"))));
 }

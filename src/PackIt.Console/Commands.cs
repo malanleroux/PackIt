@@ -90,10 +90,11 @@ internal sealed class Commands(Terminal terminal, CancellationToken token)
 
         var partSize = _arguments.PartSize;
         if (type == ArchiveNames.ProgramExtension && File.Exists(archive)) throw new ArchiveException(T($"{archive} exists already. A program that unpacks itself cannot be changed."));
-        if (partSize > 0 && File.Exists(archive)) throw new ArchiveException(T($"{archive} exists already. Only a new archive can be split."));
+        ThrowIfThere();
 
         // Another PackIt may be making this archive right now. Then this adds to it, instead of replacing it.
         using var turn = ZipTurn.Take(archive, terminal, token);
+        ThrowIfThere();
         var exists = File.Exists(archive);
         if (exists && !_arguments.IsWithoutEncryption)
         {
@@ -115,6 +116,13 @@ internal sealed class Commands(Terminal terminal, CancellationToken token)
         }
         var made = ZipBuilder.Create(archive, files, options, terminal, token, folder);
         return Finish(made, T($"Made {(partSize > 0 ? SplitFiles.PartName(archive, 1) : archive)}. Files: {made.Processed}"));
+
+        // Adding to a split archive is not possible, and replacing it is not what somebody who adds files expects.
+        void ThrowIfThere()
+        {
+            if (partSize > 0 && new[] { archive, SplitFiles.PartName(archive, 1) }.FirstOrDefault(File.Exists) is { } there)
+                throw new ArchiveException(T($"{there} exists already. Only a new archive can be split."));
+        }
     }
 
     private int Repair()
@@ -216,7 +224,7 @@ internal sealed class Commands(Terminal terminal, CancellationToken token)
             Row(Time(i), Number(i, i.Size), Number(i, i.CompressedSize), i.Method, i.IsDirectory ? i.Path + "/" : i.Path);
         }
         terminal.Write("");
-        terminal.Write(T($"Type: {listing.Format}. Files: {items.Count(i => !i.IsDirectory)}. Folders: {items.Count(i => i.IsDirectory)}. Size: {items.Sum(i => i.Size)}. Size of the archive: {new FileInfo(archive).Length}"));
+        terminal.Write(T($"Type: {listing.Format}. Files: {items.Count(i => !i.IsDirectory)}. Folders: {items.Count(i => i.IsDirectory)}. Size: {ArchiveItem.TotalSize(items)}. Size of the archive: {new FileInfo(archive).Length}"));
     }
 
     private void WriteJson(string archive, ArchiveListing listing, IReadOnlyList<ArchiveItem> items)

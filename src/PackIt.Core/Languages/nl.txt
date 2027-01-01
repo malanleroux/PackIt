@@ -25,7 +25,7 @@ Extracting...
 = Bezig met uitpakken...
 
 {0} already exists.\n\nReplace the files that are there already? If you choose No, both are kept.
-= {0} bestaat al.\n\nDe bestanden die er al zijn vervangen? Als u Nee kiest, blijven beide bewaard.
+= {0} bestaat al.\n\nBestaande bestanden vervangen? Als u Nee kiest, blijven beide bewaard.
 
 Stopped.
 = Gestopt.
@@ -133,7 +133,7 @@ A .7z file without a password cannot get one afterwards. Make a new archive inst
 = {0} ontbreekt. Alle delen van dit archief moeten in dezelfde map staan.
 
 That would give more than {0} files. Choose a larger size for the parts.
-= Dat zou meer dan {0} bestanden opleveren. Kies een grotere omvang voor de delen.
+= Dat zou meer dan {0} bestanden opleveren. Maak de delen groter.
 
 This .tar file uses a feature that PackIt cannot change. You can extract it and make a new one.
 = Dit .tar-bestand gebruikt een functie die PackIt niet kan wijzigen. U kunt het uitpakken en een nieuw bestand maken.
@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = Deze zip kan niet worden gewijzigd, omdat hij beschadigd of ongebruikelijk is. U kunt hem uitpakken en een nieuwe maken.
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= Bestanden met een wachtwoord konden niet worden gecontroleerd. Test het nieuwe archief om te zien of ze in orde zijn.
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= Sommige geredde bestanden konden niet worden gecontroleerd, zoals die met een wachtwoord. Test het nieuwe archief om te zien of ze in orde zijn.
 
 Waiting for another PackIt window that uses this zip...
 = Wachten op een ander PackIt-venster dat deze zip gebruikt...
@@ -343,7 +343,7 @@ That is one of the files you are packing. Enter another name.
 = Dat is een van de bestanden die u inpakt. Voer een andere naam in.
 
 Enter the size of the parts with a unit, for example 20 MB or 4 GB. The smallest size is 64 KB.
-= Voer de omvang van de delen in met een eenheid, bijvoorbeeld 20 MB of 4 GB. De kleinste omvang is 64 KB.
+= Voer de grootte van de delen in met een eenheid, bijvoorbeeld 20 MB of 4 GB. De minimale grootte is 64 KB.
 
 {0} already exists. Replace it?
 = {0} bestaat al. Vervangen?
@@ -391,7 +391,7 @@ Preparing...
 = Voorbereiden...
 
 Cancelling...
-= Annuleren...
+= Bezig met annuleren...
 
 Choose another folder than the one that the setup is in.
 = Kies een andere map dan die waarin de installatie staat.
@@ -431,6 +431,18 @@ From a folder...
 
 Open
 = Openen
+
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
 
 Open an archive (Ctrl+O)
 = Een archief openen (Ctrl+O)
@@ -820,7 +832,7 @@ Windows could not add PackIt to the Send to menu. ({0})
 = Windows kon PackIt niet toevoegen aan het menu Kopiëren naar. ({0})
 
 Put a shortcut on the &desktop
-= Een snelkoppeling op het &bureaublad zetten
+= Een &snelkoppeling op het bureaublad zetten
 
 PackIt Setup
 = PackIt-installatie
@@ -859,10 +871,34 @@ Install PackIt in
 = PackIt installeren in
 
 Windows does not let you change that folder. Choose another one, such as the one that was suggested.
-= U mag die map van Windows niet wijzigen. Kies een andere, zoals de voorgestelde.
+= Windows staat niet toe dat u die map wijzigt. Kies een andere, zoals de voorgestelde.
 
 GitHub did not answer in time.
 = GitHub heeft niet op tijd geantwoord.
 
 GitHub did not tell the newest version.
 = GitHub heeft de nieuwste versie niet doorgegeven.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Een deel van dit archief is zo erg beschadigd dat de namen daarin niet te lezen zijn. Er kunnen bestanden ontbreken, en een gered bestand naast dat deel kan beschadigd zijn.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Een van de geredde bestanden is mogelijk beschadigd, maar dit type archief vertelt niet welk.
+
+PackIt cannot extract this special kind of file.
+= PackIt kan dit bijzondere soort bestand niet uitpakken.
+
+This is a link to {0}, which PackIt cannot make.
+= Dit is een koppeling naar {0}, die PackIt niet kan maken.
+
+The mark at the end of this archive is not there, so files may be missing.
+= De markering aan het einde van dit archief ontbreekt, dus er kunnen bestanden ontbreken.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= De lijst met bestanden aan het einde van dit archief is weg. Als het archief te vroeg eindigt, zijn de bestanden daarna verloren, en hun namen zijn niet bekend.
+
+Another program is using the clipboard. Try again.
+= Een ander programma gebruikt het klembord. Probeer het opnieuw.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Een ander programma gebruikt de bestanden, dus {0} kon zijn oude naam niet terugkrijgen. Het heet nu {1}.

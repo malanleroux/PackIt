@@ -22,11 +22,15 @@ internal abstract class ArchiveSource : IDisposable
     /// </summary>
     public abstract void Visit(Func<ArchiveItem, Func<Stream>, bool> visitor);
 
+    /// <summary>Visits the entries only to see what there is. Nothing may be opened, which can make this much faster.</summary>
+    public virtual void VisitList(Func<ArchiveItem, bool> visitor) => Visit((item, _) => visitor(item));
+
     /// <summary>Whether damage to a file may show up only after it. Then everything has to be read, up to the end.</summary>
     public virtual bool IsCheckedAtEnd => false;
 
     /// <summary>After a visit, reads what comes after the last entry. Throws if a checksum there shows damage.</summary>
-    public virtual void CheckEnd() { }
+    /// <param name="isWhole">Whether everything was wanted, or all of a folder, and not only some files that were all there.</param>
+    public virtual void CheckEnd(bool isWhole) { }
 
     /// <summary>Writes a copy of the archive with the changes to <paramref name="target"/>, a new file. Only if <see cref="CanModify"/>.</summary>
     /// <param name="options">For the files that are added.</param>
@@ -40,11 +44,16 @@ internal abstract class ArchiveSource : IDisposable
 
     public abstract void Dispose();
 
-    static ArchiveSource() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    static ArchiveSource()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        // The library stops at 64 MB, but 7-Zip uses more with its stronger settings. Only as much is taken as the file fills.
+        DictionarySizeLimits.Lzma = DictionarySizeLimits.Lzma2 = DictionarySizeLimits.Rar5 = 1L << 30;
+    }
 
     // Each returns null if the file is of another kind. The last one takes whatever is left.
     private static readonly Func<ArchiveFile, string?, CancellationToken, ArchiveSource?>[] Kinds =
-        [ZipSource.TryOpen, CabSource.TryOpen, IsoSource.TryOpen, CompressedSource.TryOpen, GenericSource.TryOpen];
+        [ZipSource.TryOpen, CabSource.TryOpen, IsoSource.TryOpen, TarSource.TryOpen, CompressedSource.TryOpen, GenericSource.TryOpen];
 
     public static ArchiveSource Open(string path, string? password, CancellationToken token)
     {
@@ -67,10 +76,15 @@ internal abstract class ArchiveSource : IDisposable
         }
     }
 
-    /// <summary>The library needs the path to find the other parts of a RAR archive. It does not know about those of other types.</summary>
-    protected static IArchive OpenWithLibrary(ArchiveFile file, string? password, CancellationToken token) => file.IsSplit
-        ? ArchiveFactory.OpenArchive(file.Open(token), new ReaderOptions { Password = password, LeaveStreamOpen = false })
-        : ArchiveFactory.OpenArchive(file.Path, ReaderOptions.ForFilePath with { Password = password });
+    /// <summary>The library needs the path to find the other parts of a RAR archive, which can also be a program. Others are opened here, so that they can be cancelled.</summary>
+    protected static IArchive OpenWithLibrary(ArchiveFile file, string? password, CancellationToken token)
+    {
+        if (!file.IsSplit && file.Start(4) is [(byte)'R', (byte)'a', (byte)'r', (byte)'!'] or [(byte)'M', (byte)'Z', ..])
+            return ArchiveFactory.OpenArchive(file.Path, ReaderOptions.ForFilePath with { Password = password });
+        var stream = file.Open(token);
+        try { return ArchiveFactory.OpenArchive(stream, new ReaderOptions { Password = password, LeaveStreamOpen = false }); }
+        catch { stream.Dispose(); throw; }
+    }
 
     // Archives store either local time or UTC, depending on the program that made them.
     protected static DateTime? ToLocal(DateTime? time) => time?.Kind == DateTimeKind.Utc ? time.Value.ToLocalTime() : time;
@@ -118,7 +132,7 @@ internal sealed class ZipSource(ArchiveFile file, string? password, Cancellation
     {
         // "PK" for ordinary zips, "MZ" for self-extracting ones.
         var start = file.Start(2);
-        if (start.AsSpan().SequenceEqual("PK"u8)) return true;
+        if (start.AsSpan().SequenceEqual("PK"u8)) return file.Start(TarHeader.BlockSize) is not { Length: TarHeader.BlockSize } block || !TarHeader.IsHeader(block); // a tar starts with a name
         if (!start.AsSpan().SequenceEqual("MZ"u8)) return false;
         try
         {
@@ -214,7 +228,7 @@ internal sealed class ZipSource(ArchiveFile file, string? password, Cancellation
     }
 }
 
-/// <summary>7z, RAR, TAR and zips using uncommon compression methods.</summary>
+/// <summary>7z, RAR and zips using uncommon compression methods.</summary>
 internal sealed class GenericSource : ArchiveSource
 {
     private readonly ArchiveFile _file;
@@ -235,7 +249,13 @@ internal sealed class GenericSource : ArchiveSource
     public override string Format => Is7z ? "7z" : _archive.Type.ToString().ToUpperInvariant();
     // The list of files may be protected too, which only shows when reading it. A wrong password turns it into nonsense.
     public override bool IsEncrypted => Is7z && (_password is not null || _archive.IsEncrypted);
-    public override bool CanModify => !_file.IsSplit && _archive.Type is ArchiveType.SevenZip or ArchiveType.Tar;
+    public override bool CanModify => !_file.IsSplit && Is7z;
+
+    public override void VisitList(Func<ArchiveItem, bool> visitor)
+    {
+        foreach (var entry in _archive.Entries)
+            if (ToItem(entry) is { } item && !visitor(item)) return;
+    }
 
     public override void Visit(Func<ArchiveItem, Func<Stream>, bool> visitor)
     {
@@ -256,14 +276,7 @@ internal sealed class GenericSource : ArchiveSource
     {
         using var file = _file.Open();
         using var output = new FileStream(target, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 128 * 1024);
-        if (Is7z)
-        {
-            SevenZipEditor.Edit(file, this, changes, options, _password, output, tracker);
-            return;
-        }
-        ThrowIfPassword(options);
-        tracker.Expect(file.Length + changes.Added.Sum(a => a.Size));
-        TarEditor.Edit(new TrackedReadStream(file, tracker), changes, output, tracker);
+        SevenZipEditor.Edit(file, this, changes, options, _password, output, tracker);
     }
 
     private ArchiveItem? ToItem(IEntry e)
@@ -272,7 +285,7 @@ internal sealed class GenericSource : ArchiveSource
         if (name.Length == 0) return null;
         // Empty 7z entries have no compressed data, and asking for their method throws.
         var isEmpty = e.IsDirectory || (e.Size == 0 && Is7z);
-        // RAR is checked by the library; TAR has no checksum.
+        // RAR is checked by the library.
         var hasCrc = !e.IsDirectory && e.Crc != 0 && _archive.Type is ArchiveType.Zip or ArchiveType.SevenZip;
         return new ArchiveItem(name, e.IsDirectory, Math.Max(0, e.Size), Math.Max(0, e.CompressedSize),
             ToLocal(e.LastModifiedTime), e.IsEncrypted, isEmpty ? "" : MethodName(e), hasCrc ? (uint)e.Crc : null);

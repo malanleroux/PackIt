@@ -109,4 +109,12 @@ public sealed class UpdateCheckTests : IDisposable
         }
         await Assert.ThrowsAsync<HttpRequestException>(Make(new Network(_ => throw new TaskCanceledException())).CheckAsync);
     }
+
+    [Fact]
+    public void Everyone_is_told_to_download_the_right_file()
+    {
+        Assert.Contains("PackIt-Setup-arm64.exe", UpdateCheck.HowToUpdate(true, System.Runtime.InteropServices.Architecture.Arm64));
+        Assert.Contains("PackIt-arm64.exe", UpdateCheck.HowToUpdate(false, System.Runtime.InteropServices.Architecture.Arm64));
+        Assert.Contains("PackIt-Setup.exe", UpdateCheck.HowToUpdate(true, System.Runtime.InteropServices.Architecture.X64));
+    }
 }

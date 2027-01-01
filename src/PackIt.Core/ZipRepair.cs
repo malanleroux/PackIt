@@ -10,7 +10,7 @@ namespace PackIt.Core;
 internal static class ZipRepair
 {
     private const int LocalSize = 30, CentralSize = 46, Zip64 = 1, AesField = 0x9901, UnicodeName = 0x7075;
-    private const int IsEncrypted = 1, SizesFollow = 8, IsUtf8 = 0x800;
+    private const int IsEncrypted = 1, SizesFollow = 8, IsUtf8 = 0x800, KnownFlags = IsEncrypted | 6 | SizesFollow | IsUtf8; // 6 is how hard Deflate tried
     private static ReadOnlySpan<byte> LocalSignature => "PK\x3\x4"u8;
     private static ReadOnlySpan<byte> CentralSignature => "PK\x1\x2"u8;
     private static ReadOnlySpan<byte> DescriptorSignature => "PK\x7\x8"u8;
@@ -33,7 +33,21 @@ internal static class ZipRepair
             var header = Read(zip, at, LocalSize);
             var entry = ReadHeader(zip, at, isCentral: false);
             var listed = known.GetValueOrDefault(at);
-            var saved = entry is null ? null : Check(zip, at, entry, listed, tracker);
+            // The list at the end says the same once more. Either of both can be damaged.
+            Saved? saved = null;
+            if (entry is not null)
+            {
+                (Entry Entry, Entry? Listed)[] ways = listed is null ? [(entry, null)] : [(entry with { Flags = listed.Flags, Method = listed.Method }, listed), (entry, listed), (entry, null)];
+                // The checksum of what is really encrypted is never right without decrypting it.
+                if ((entry.Flags & IsEncrypted) != 0) ways = [.. ways, (entry with { Flags = entry.Flags & ~IsEncrypted }, null)];
+                // What a checksum proves comes first, and what PackIt cannot even extract comes last.
+                foreach (var way in ways.OrderBy(w => IsProvable(w.Entry) ? 0 : w.Entry.Method is 0 or 8 or 9 or 12 or 14 or 20 or 93 or 95 or 98 or 99 ? 1 : 2))
+                {
+                    if ((saved = Check(zip, at, way.Entry, way.Listed, tracker)) is null) continue;
+                    (entry, listed) = way;
+                    break;
+                }
+            }
             if (entry is null || saved is null)
             {
                 if ((listed ?? entry)?.Name is { } name && !names.Contains(name)) lost.Add(name);
@@ -44,20 +58,30 @@ internal static class ZipRepair
             }
             tracker.StartFile(entry.Name);
             var place = output.Position;
-            Copy(zip, at, saved.Length, output);
+            if (listed is not null && !entry.Header.AsSpan(4, 6).SequenceEqual(listed.Header.AsSpan(6, 6))) listed = WithFields(listed, entry.Flags, entry.Method);
+            if (listed is null && IsProvable(entry))
+            {
+                entry = entry with { Flags = entry.Flags & KnownFlags };
+                BinaryPrimitives.WriteUInt16LittleEndian(entry.Header.AsSpan(6), (ushort)entry.Flags);
+                if ((entry.Flags & SizesFollow) != 0) ClearWrongSizes(entry.Header, saved.Size, saved.Packed);
+            }
+            output.Write(listed is null ? entry.Header : MakeLocal(entry, listed));
+            Copy(zip, at + entry.Header.Length, saved.Length - entry.Header.Length, output);
             central.Write(ZipMerger.WithOffset(listed?.Header ?? MakeCentral(entry, saved), place));
             names.Add(entry.Name);
             count++;
             if (!entry.Name.EndsWith('/')) files++;
-            if ((entry.Flags & IsEncrypted) != 0) isUnchecked++;
+            if (!IsProvable(entry)) isUnchecked++;
             tracker.Add(0);
             at = Find(zip, at + saved.Length, LocalSignature, tracker);
         }
         var start = output.Position;
         central.WriteTo(output);
         ZipMerger.WriteEnd(output, count, central.Length, start, []);
-        return new RepairResult((int)files, [.. lost.Where(l => !l.EndsWith('/') && !names.Contains(l)).Distinct()],
-            isUnchecked > 0 ? T("Files with a password could not be checked. Test the new archive to find out whether they are all right.") : null);
+        List<string> warnings = [];
+        if (known.Count == 0) warnings.Add(T("The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known."));
+        if (isUnchecked > 0) warnings.Add(T("Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right."));
+        return new RepairResult((int)files, [.. lost.Where(l => !l.EndsWith('/') && !names.Contains(l)).Distinct()], warnings.Count == 0 ? null : string.Join(' ', warnings));
     }
 
     /// <summary>Looks for lists of files anywhere in the zip. Only those are believed that are right about at least one file.</summary>
@@ -117,6 +141,9 @@ internal static class ZipRepair
         }
     }
 
+    /// <summary>Whether PackIt can look here whether the data is right. The password is not known, and a few methods are too rare.</summary>
+    private static bool IsProvable(Entry entry) => (entry.Flags & IsEncrypted) == 0 && entry.Method is 0 or 8 or 12 or 20 or 93;
+
     /// <summary>Checks the data of a file. Returns null if it is damaged.</summary>
     private static Saved? Check(Stream zip, long at, Entry local, Entry? listed, ProgressTracker tracker)
     {
@@ -141,7 +168,7 @@ internal static class ZipRepair
         if (length > zip.Length - start) return null;
         var after = (local.Flags & SizesFollow) == 0 ? 0 : FindDescriptor(zip, start + length, entry.Crc, length, entry.Size) ?? 0;
         var result = new Saved(start + length + after - at, entry.Crc, length, entry.Size);
-        if (!isEncrypted && local.Method is 0 or 8 or 12 or 20 or 93) return IsRight(zip, start, local.Method, length, entry.Size, entry.Crc, tracker) ? result : null;
+        if (IsProvable(local)) return IsRight(zip, start, local.Method, length, entry.Size, entry.Crc, tracker) ? result : null;
         // There is no way to look inside, but at least it has to be followed by something of a zip.
         return start + length + after == zip.Length || Read(zip, start + length + after, 2) is [(byte)'P', (byte)'K'] ? result : null;
     }
@@ -200,7 +227,58 @@ internal static class ZipRepair
             }
             return ((uint)crc.Value, inflater.TotalIn, inflater.TotalOut);
         }
-        catch (ICSharpCode.SharpZipLib.SharpZipBaseException) { return (0, -1, 0); }
+        catch (Exception ex) when (ex is not (IOException or OperationCanceledException or UnauthorizedAccessException)) { return (0, -1, 0); } // whatever damaged data leads to
+    }
+
+    /// <summary>For when both headers do not agree about these, so that one of them is damaged. The version follows from the method.</summary>
+    private static Entry WithFields(Entry listed, int flags, int method)
+    {
+        var header = listed.Header.ToArray();
+        header[6] = method switch { 12 => 46, 99 => 51, 14 or 20 or 93 or 95 or 98 => 63, _ => 45 };
+        header[7] = 0;
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(8), (ushort)(flags & KnownFlags));
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(10), (ushort)method);
+        return listed with { Flags = flags & KnownFlags, Method = method, Header = header };
+    }
+
+    /// <summary>The header before the data, but with what the list at the end says. Programs refuse a file if the two do not agree.</summary>
+    private static byte[] MakeLocal(Entry entry, Entry listed)
+    {
+        var header = entry.Header.ToArray();
+        listed.Header.AsSpan(6, 10).CopyTo(header.AsSpan(4)); // version, flags, method, time and date
+        var large = FindLargeSizes(header);
+        if ((listed.Flags & SizesFollow) != 0)
+        {
+            // Zeros here, or what comes after the data.
+            for (var at = 14; at < 26; at += 4)
+                if (U32(header, at) is not (0 or uint.MaxValue) and var value && value != U32(listed.Header, at + 2)) BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(at), large < 0 || at == 14 ? 0 : uint.MaxValue);
+            ClearWrongSizes(header, listed.Size, listed.Packed!.Value);
+            return header;
+        }
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(14), listed.Crc);
+        if (entry.Packed == listed.Packed && entry.Size == listed.Size) return header;
+        if (large >= 0)
+        {
+            BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(large), listed.Size);
+            BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(large + 8), listed.Packed!.Value);
+        }
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(18), large >= 0 ? uint.MaxValue : (uint)Math.Min(listed.Packed!.Value, uint.MaxValue));
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(22), large >= 0 ? uint.MaxValue : (uint)Math.Min(listed.Size, uint.MaxValue));
+        return header;
+    }
+
+    /// <summary>Where the sizes of a large file are in the header before it, or -1.</summary>
+    private static int FindLargeSizes(byte[] header)
+    {
+        for (var at = LocalSize + U16(header, 26); at + 4 <= header.Length && at + 4 + U16(header, at + 2) <= header.Length; at += 4 + U16(header, at + 2))
+            if (U16(header, at) == Zip64 && U16(header, at + 2) >= 16) return at + 4;
+        return -1;
+    }
+
+    private static void ClearWrongSizes(byte[] header, long size, long packed)
+    {
+        var at = FindLargeSizes(header);
+        if (at >= 0 && (U64(header, at) != (ulong)size || U64(header, at + 8) != (ulong)packed)) header.AsSpan(at, 16).Clear();
     }
 
     /// <summary>Makes what the list at the end says about a file.</summary>
@@ -280,5 +358,6 @@ internal static class ZipRepair
     }
 
     private static int U16(ReadOnlySpan<byte> data, int at) => BinaryPrimitives.ReadUInt16LittleEndian(data[at..]);
+    private static ulong U64(ReadOnlySpan<byte> data, int at) => BinaryPrimitives.ReadUInt64LittleEndian(data[at..]);
     private static uint U32(ReadOnlySpan<byte> data, int at) => BinaryPrimitives.ReadUInt32LittleEndian(data[at..]);
 }

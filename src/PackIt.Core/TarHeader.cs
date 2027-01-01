@@ -42,6 +42,9 @@ internal sealed class TarHeader
     public DateTime? Modified { get; private set; }
     public bool IsSparse { get; private set; }
 
+    /// <summary>A block that holds a long name is empty, which only damage does. Then the name is the start of it, as far as it fits in the header.</summary>
+    public bool HasLostName { get; private set; }
+
     /// <summary>This is no file. It tells something about all files after it.</summary>
     public bool IsGlobal => Type == 'g';
 
@@ -201,12 +204,17 @@ internal sealed class TarHeader
         private const int MostBefore = 8 << 20;
 
         private readonly Dictionary<string, Record> _global = [];
-        private byte[]? _ahead;
-        private long _data;
+        private const int RecordSize = 20 * BlockSize;
+
+        private byte[]? _ahead, _skipped;
+        private long _data, _position;
         private int _padding;
 
         /// <summary>After the last file: whether the mark was there that ends a tar. Without it, a part may be missing.</summary>
         public bool HasEnd { get; private set; }
+
+        /// <summary>After <see cref="FindNext"/>: whether it passed data that does not belong behind the end of a tar.</summary>
+        public bool HasPassedData { get; private set; }
 
         /// <summary>Goes to the next file, whether or not the data of the one before it was read. Returns null at the end.</summary>
         public TarHeader? Next()
@@ -215,6 +223,7 @@ internal sealed class TarHeader
             List<byte[]> before = [];
             List<Record> records = [];
             byte[]? paxBlock = null, longName = null, longLink = null;
+            var hasLostName = false;
             while (true)
             {
                 var block = _ahead ?? ReadBlock();
@@ -246,12 +255,18 @@ internal sealed class TarHeader
                 }
                 before.Add(block);
                 before.Add(data);
-                if (type == 'L') longName = Text(text).ToArray();
-                else if (type == 'K') longLink = Text(text).ToArray();
+                if (type is 'L' or 'K')
+                {
+                    var longText = Text(text) is { Length: > 0 } there ? there.ToArray() : null;
+                    hasLostName |= longText is null;
+                    if (type == 'L') longName = longText;
+                    else longLink = longText;
+                }
                 else
                 {
                     var found = Parse(text);
                     records.AddRange(found);
+                    hasLostName |= size > 0 && found.Count == 0;
                     paxBlock = block;
                     // What comes last counts.
                     if (found.Any(r => r.Key == Path)) longName = null;
@@ -262,7 +277,7 @@ internal sealed class TarHeader
             TarHeader Finish(byte[] block)
             {
                 if (block[TypeAt] == 'S') block = WithSparseBlocks(block);
-                var header = new TarHeader(block) { _paxBlock = paxBlock, _longName = longName, _longLink = longLink };
+                var header = new TarHeader(block) { _paxBlock = paxBlock, _longName = longName, _longLink = longLink, HasLostName = hasLostName };
                 header._before.AddRange(before);
                 header._records.AddRange(records);
                 var name = Text(block.AsSpan(NameAt, NameLength));
@@ -342,51 +357,80 @@ internal sealed class TarHeader
                 _ahead.AsSpan(0, n).CopyTo(buffer);
                 _ahead = n < _ahead.Length ? _ahead[n..] : null;
                 _data -= n;
+                if (_data == 0) (_ahead, _padding) = (null, 0); // the zeros after the data are in the same block
                 return n;
             }
             var read = tar.Read(buffer);
             if (read == 0) throw Damaged.EndsTooEarly();
+            _position += read;
             _data -= read;
             return read;
         }
 
-        /// <summary>After damage: looks for the next header, which <see cref="Next"/> then returns. False if there is none.</summary>
+        /// <summary>After damage, or after what looked like the end: looks for the next header, which <see cref="Next"/> then returns. False if there is none.</summary>
         public bool FindNext()
         {
-            (_ahead, _data, _padding) = (null, 0, 0);
-            try
+            (_ahead, _data, _padding, HasPassedData) = (null, 0, 0, false);
+            // A tar ends with two empty blocks. Old programs leave anything behind those, up to the end of a record. So data right after the
+            // first one, or after that record, shows that there were zeros in the place of a header.
+            var isMore = false;
+            var (start, endOfRecord) = (_position, (_position + BlockSize + RecordSize - 1) / RecordSize * RecordSize);
+            while (true)
             {
-                while (ReadBlock() is { } block)
+                var (at, block) = (_position, new byte[BlockSize]);
+                var read = ReadUpTo(block);
+                if (!IsEmpty(block))
                 {
-                    if (IsEmpty(block) || !IsHeader(block)) continue;
-                    _ahead = block;
-                    return true;
+                    if (read == BlockSize && IsHeader(block))
+                    {
+                        _ahead = block;
+                        return true;
+                    }
+                    if (read < BlockSize) return false; // some programs add a line of text, such as a checksum
+                    if (at == start) HasPassedData = true;
+                    isMore |= at >= endOfRecord;
                 }
+                else if (isMore && read == BlockSize) HasPassedData = true; // the real end comes after it
+                if (read < BlockSize) return false;
             }
-            catch (Exception ex) when (ex is ArchiveException or InvalidDataException) { /* it ends here */ }
-            return false;
+        }
+
+        /// <summary>Fills the buffer, unless the tar ends before that.</summary>
+        private int ReadUpTo(Span<byte> buffer)
+        {
+            var read = tar.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+            _position += read;
+            return read;
         }
 
         private void ReadAll(Span<byte> buffer)
         {
-            if (tar.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false) < buffer.Length) throw Damaged.EndsTooEarly();
+            if (ReadUpTo(buffer) < buffer.Length) throw Damaged.EndsTooEarly();
         }
 
         /// <summary>Returns null if the tar ends right here.</summary>
         private byte[]? ReadBlock()
         {
             var block = new byte[BlockSize];
-            var read = tar.ReadAtLeast(block, BlockSize, throwOnEndOfStream: false);
+            var read = ReadUpTo(block);
             return read == BlockSize ? block : read == 0 ? null : throw Damaged.EndsTooEarly();
         }
 
         /// <summary>Goes past what is left of the current file.</summary>
         private void Skip()
         {
-            var buffer = new byte[64 * 1024];
+            var buffer = _skipped ??= new byte[64 * 1024];
+            if (_data > buffer.Length && _ahead is null && tar.CanSeek)
+            {
+                // Reading all of a large tar only to list it would take long.
+                if (tar.Length - tar.Position < _data) throw Damaged.EndsTooEarly();
+                tar.Position += _data;
+                _position += _data;
+                _data = 0;
+            }
             while (_data > 0) Read(buffer);
             // The last file may lack the zeros after it.
-            if (_padding > 0 && tar.ReadAtLeast(buffer.AsSpan(0, _padding), _padding, throwOnEndOfStream: false) is > 0 and var read && read < _padding) throw Damaged.EndsTooEarly();
+            if (_padding > 0 && ReadUpTo(buffer.AsSpan(0, _padding)) is > 0 and var read && read < _padding) throw Damaged.EndsTooEarly();
             _padding = 0;
         }
     }

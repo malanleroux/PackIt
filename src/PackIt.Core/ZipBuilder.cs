@@ -11,9 +11,9 @@ public static class ZipBuilder
         zipPath = Path.GetFullPath(zipPath);
         sources = [.. sources];
         // A zip cannot contain itself, so the new one would replace this file without holding it.
-        if (sources.Any(s => Path.GetFullPath(s).Equals(zipPath, StringComparison.OrdinalIgnoreCase)))
-            throw new ArchiveException(T($"{Path.GetFileName(zipPath)} is one of the files to compress. Choose another name for the new zip."));
         options ??= new ZipOptions();
+        if (sources.Select(Path.GetFullPath).FirstOrDefault(s => s.Equals(zipPath, StringComparison.OrdinalIgnoreCase) || (options.PartSize > 0 && SplitFiles.IsPartOf(s, zipPath))) is { } itself)
+            throw new ArchiveException(T($"{Path.GetFileName(itself)} is one of the files to compress. Choose another name for the new zip."));
         var first = options.PartSize > 0 ? SplitFiles.PartName(zipPath, 1) : zipPath;
         // Whoever called this knows about a zip that is there now, but not about one that appears later.
         var replace = File.Exists(first);
@@ -23,7 +23,7 @@ public static class ZipBuilder
             throw new ArchiveException(T($"{Path.GetFileName(stray)} is there already, and belongs to another archive. Choose another name."));
         var inputs = Collect(sources, zipPath, PrefixFor(folder), token);
         // The parts of an older one that this replaces do not belong in it either.
-        if (options.PartSize > 0) inputs.RemoveAll(i => SplitFiles.IsPart(i.SourcePath) && SplitFiles.WithoutNumber(i.SourcePath).Equals(zipPath, StringComparison.OrdinalIgnoreCase));
+        if (options.PartSize > 0) inputs.RemoveAll(i => SplitFiles.IsPartOf(i.SourcePath, zipPath));
         var tracker = new ProgressTracker(progress, inputs.Sum(i => i.Size), token);
         if (options.PartSize > 0) WriteParts(zipPath, options.PartSize, replace, output => Write(output, ArchiveNames.NewExtensionOf(zipPath), inputs, options, tracker), tracker);
         else ReplaceSafely(zipPath, replace, temp =>
@@ -44,7 +44,14 @@ public static class ZipBuilder
         zipPath = Path.GetFullPath(zipPath);
         using var turn = ZipTurn.Take(zipPath, progress, token);
         var inputs = Collect(sources, zipPath, PrefixFor(folder), token);
-        var replaced = inputs.Select(i => i.EntryName.TrimEnd('/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var items = ArchiveReader.List(zipPath, password, token).Items;
+        ThrowIfInTheWay(items, inputs);
+        // An archive from Linux can hold both "Makefile" and "makefile". Then only the one with exactly the same name is replaced. A folder
+        // has a slash at its end here, so it never takes the place of a file.
+        var there = items.Select(EntryName).ToHashSet(StringComparer.Ordinal);
+        var added = inputs.Select(i => i.EntryName).ToHashSet(StringComparer.Ordinal);
+        var others = added.Where(a => !there.Contains(a)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var replaced = items.Where(i => EntryName(i) is var name && (added.Contains(name) || others.Contains(name))).Select(i => i.Path).ToHashSet(StringComparer.Ordinal);
         Edit(zipPath, new Changes(path => replaced.Contains(path) ? null : path, inputs), options, password, progress, token);
         return new OperationResult(inputs.Count(i => !i.IsDirectory), 0, []);
     }
@@ -62,7 +69,8 @@ public static class ZipBuilder
             if (!ArchiveReader.IsSelected(path, selection)) return path;
             count++;
             return null;
-        }, []), null, password, progress, token, () => count > 0 || paths.Count == 0 ? null : ArchiveReader.NotThere(paths.First()));
+        }, []) { GoesWithFolder = path => path.LastIndexOf('/') is > 0 and var slash && ArchiveReader.IsSelected(path[..slash], selection) },
+            null, password, progress, token, () => count > 0 || paths.Count == 0 ? null : ArchiveReader.NotThere(paths.First()));
         return new OperationResult(count, 0, []);
     }
 
@@ -112,10 +120,35 @@ public static class ZipBuilder
     {
         foreach (var item in items)
         {
-            if ((item.Path + "/").StartsWith(path + "/", StringComparison.OrdinalIgnoreCase)) throw new ArchiveException(T($"There is already an item with the name {path[(path.LastIndexOf('/') + 1)..]}."));
+            if ((item.Path + "/").StartsWith(path + "/", StringComparison.OrdinalIgnoreCase)) throw NameIsTaken(path);
             if (!item.IsDirectory && path.StartsWith(item.Path + "/", StringComparison.OrdinalIgnoreCase)) throw new ArchiveException(T($"{item.Path} is a file, not a folder."));
         }
     }
+
+    private static string EntryName(ArchiveItem item) => item.IsDirectory ? item.Path + "/" : item.Path;
+
+    /// <summary>A file and a folder cannot have the same name after extracting. An archive from Linux can have such a pair already, such as BUILD and build.</summary>
+    private static void ThrowIfInTheWay(IReadOnlyList<ArchiveItem> items, List<InputFile> inputs)
+    {
+        var (folders, newFolders) = (new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        var (files, exactFolders) = (items.Where(i => !i.IsDirectory).Select(i => i.Path).ToHashSet(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal));
+        foreach (var item in items)
+        {
+            AddFolders(folders, EntryName(item));
+            AddFolders(exactFolders, EntryName(item));
+        }
+        foreach (var input in inputs) AddFolders(newFolders, input.EntryName);
+        newFolders.ExceptWith(newFolders.Where(exactFolders.Contains).ToList());
+        if (items.FirstOrDefault(i => !i.IsDirectory && newFolders.Contains(i.Path)) is { } file) throw new ArchiveException(T($"{file.Path} is a file, not a folder."));
+        if (inputs.FirstOrDefault(i => !i.IsDirectory && folders.Contains(i.EntryName) && !files.Contains(i.EntryName)) is { } input2) throw NameIsTaken(input2.EntryName);
+
+        static void AddFolders(HashSet<string> all, string path)
+        {
+            for (var slash = path.LastIndexOf('/'); slash > 0 && all.Add(path[..slash]); slash = path.LastIndexOf('/', slash - 1)) { }
+        }
+    }
+
+    private static ArchiveException NameIsTaken(string path) => new(T($"There is already an item with the name {path[(path.LastIndexOf('/') + 1)..]}."));
 
     /// <param name="findProblem">Called before the new archive takes the place of the old one.</param>
     private static void Edit(string path, Changes changes, ZipOptions? options, string? password, IProgress<ProgressInfo>? progress, CancellationToken token, Func<Exception?>? findProblem = null)
@@ -128,6 +161,7 @@ public static class ZipBuilder
             try { source.Edit(changes, options ?? new ZipOptions(), temp, tracker); }
             catch (Exception ex) when (ex is not (IOException or UnauthorizedAccessException or OperationCanceledException or ArgumentException)) { throw ArchiveSource.Translate(ex, source.IsEncrypted, password); }
             if (findProblem?.Invoke() is { } problem) throw problem;
+            ArchiveReader.CopyZoneIdentifier(path, temp);
         }, tracker);
     }
 
@@ -152,14 +186,14 @@ public static class ZipBuilder
     private static void WriteParts(string path, long partSize, bool replace, Action<Stream> write, ProgressTracker tracker)
     {
         var temp = Path.Combine(Path.GetDirectoryName(path)!, $".packit-{Guid.NewGuid():N}.tmp");
-        List<(string From, string To)> moved = [];
+        List<string> old = [];
         using var output = new SplitStream(temp, partSize);
         try
         {
             write(output);
             output.Dispose();
             tracker.Check();
-            List<(string From, string To)> moves = [.. replace ? SplitFiles.PartsOf(path).Select((part, i) => (part, $"{temp}.old{i}")) : [],
+            List<(string From, string To)> moved = [], moves = [.. replace ? SplitFiles.PartsOf(path).Select((part, i) => (part, $"{temp}.old{i}")) : [],
                 .. output.Parts.Select((part, i) => (part, SplitFiles.PartName(path, i + 1)))];
             try
             {
@@ -171,16 +205,32 @@ public static class ZipBuilder
             }
             catch
             {
-                foreach (var (from, to) in Enumerable.Reverse(moved)) BusyFile.Retry(() => File.Move(to, from));
-                moved.Clear();
+                string? stuck = null;
+                foreach (var (from, to) in Enumerable.Reverse(moved))
+                {
+                    // One that fails must not stop the others. An old part then keeps its temporary name.
+                    try { BusyFile.Retry(() => File.Move(to, from)); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        if (to.StartsWith(temp, StringComparison.Ordinal)) stuck = T($"Another program is using the files, so {Path.GetFileName(from)} could not get its old name back. It is now called {Path.GetFileName(to)}.");
+                    }
+                }
+                if (stuck is not null) throw new ArchiveException(stuck);
                 throw;
             }
+            old.AddRange(moved.Select(m => m.To).Where(f => f.StartsWith(temp, StringComparison.Ordinal)));
         }
         catch (IOException) when (!replace && File.Exists(SplitFiles.PartName(path, 1))) { throw AppearedMeanwhile(SplitFiles.PartName(path, 1)); }
         finally
         {
             output.Dispose();
-            foreach (var part in output.Parts.Concat(moved.Select(m => m.To).Where(f => f.StartsWith(temp, StringComparison.Ordinal)))) BusyFile.DeleteTemporary(part);
+            foreach (var part in output.Parts) BusyFile.DeleteTemporary(part);
+            foreach (var part in old)
+            {
+                try { File.SetAttributes(part, FileAttributes.Normal); } // one that is read-only cannot be deleted
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* then it stays */ }
+                BusyFile.DeleteTemporary(part);
+            }
         }
     }
 
@@ -245,7 +295,11 @@ public static class ZipBuilder
         void AddFile(FileInfo file, string entryName)
         {
             if (file.FullName.Equals(zipPath, StringComparison.OrdinalIgnoreCase)) return;
-            inputs.Add(new InputFile(entryName, file.FullName, false, file.Length, ClampTime(file.LastWriteTime)));
+            file.Refresh(); // the list of a folder can tell an old size
+            var size = file.Length;
+            // That of a link is the size of the link, and not of the file.
+            if (file.Attributes.HasFlag(FileAttributes.ReparsePoint) && file.ResolveLinkTarget(true) is FileInfo target) size = target.Length;
+            inputs.Add(new InputFile(entryName, file.FullName, false, size, ClampTime(file.LastWriteTime)));
         }
     }
 

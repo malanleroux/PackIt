@@ -44,7 +44,7 @@ internal static class Messages
         string open = T("Open download page"), skip = T("Skip this version");
         var isInstalled = string.Equals(Installer.ForThisUser().InstalledFolder, Path.GetDirectoryName(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase);
         var answer = Show(owner, T($"PackIt {version} is available. You have version {current}.") + "\n\n"
-            + (isInstalled ? T("Download PackIt-Setup.exe, close PackIt, and run the file.") : T("Download PackIt.exe, close PackIt, and replace the file you use now."))
+            + UpdateCheck.HowToUpdate(isInstalled, System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture)
             + " " + T("Your options stay as they are."), StockIconId.Info, open, skip, T("Later"));
         if (answer == open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(UpdateCheck.DownloadPage) { UseShellExecute = true })?.Dispose();
         return answer != skip;

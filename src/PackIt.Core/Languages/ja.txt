@@ -70,7 +70,7 @@ This file is empty or too small to be an archive.
 = このファイルは空か、アーカイブとしては小さすぎます。
 
 This is not an archive, or PackIt does not know its type.
-= これはアーカイブではないか、PackIt が知らない種類です。
+= これはアーカイブではないか、PackIt が対応していない種類です。
 
 This compression or encryption method is not supported. ({0})
 = この圧縮方式または暗号化方式には対応していません。({0})
@@ -130,7 +130,7 @@ A .7z file without a password cannot get one afterwards. Make a new archive inst
 = パスワードのない .7z ファイルに、後からパスワードを付けることはできません。代わりに新しいアーカイブを作成してください。
 
 {0} is missing. All parts of this archive have to be in the same folder.
-= {0} がありません。このアーカイブの部分は、すべて同じフォルダーに置いてください。
+= {0} がありません。このアーカイブの分割ファイルは、すべて同じフォルダーに置いてください。
 
 That would give more than {0} files. Choose a larger size for the parts.
 = ファイルが {0} 個を超えてしまいます。分割サイズを大きくしてください。
@@ -151,7 +151,7 @@ At least one of the saved files is damaged, but this type of archive does not te
 = 救出したファイルの少なくとも 1 つが壊れていますが、この種類のアーカイブではどれかわかりません。
 
 This .xz file uses a feature that PackIt does not know.
-= この .xz ファイルは、PackIt が知らない機能を使っています。
+= この .xz ファイルは、PackIt が対応していない機能を使っています。
 
 {0} is one of the files to compress. Choose another name for the new zip.
 = {0} は圧縮するファイルの 1 つです。新しい zip には別の名前を付けてください。
@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = この zip は壊れているか特殊なため、変更できません。展開して新しく作り直せます。
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= パスワード付きのファイルは確認できませんでした。新しいアーカイブをテストして、問題がないか確かめてください。
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= パスワード付きのファイルなど、一部のファイルは確認できませんでした。新しいアーカイブをテストして、問題がないか確かめてください。
 
 Waiting for another PackIt window that uses this zip...
 = この zip を使っている別の PackIt ウィンドウを待っています...
@@ -229,7 +229,7 @@ TAR.GZ (.tar.gz): for Linux and Mac
 = TAR.GZ (.tar.gz): Linux と Mac 用
 
 Program (.exe): unpacks itself, for people without a zip program
-= プログラム (.exe): 自分で展開、zip プログラムがない人向け
+= プログラム (.exe): 自動で展開、zip プログラムがない人向け
 
 &File type:
 = ファイルの種類(&F):
@@ -364,7 +364,7 @@ Keep both files
 = 両方のファイルを残す
 
 Extracting {0}
-= {0} を展開しています
+= {0} を展開します
 
 Extract &to:
 = 展開先(&T):
@@ -431,6 +431,18 @@ From a folder...
 
 Open
 = 開く
+
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
 
 Open an archive (Ctrl+O)
 = アーカイブを開く (Ctrl+O)
@@ -607,7 +619,7 @@ You chose another program for .packit files earlier, and Windows keeps to that c
 = 以前に .packit ファイル用の別のプログラムを選んだため、Windows はその選択を使い続けます。\n\n変更するには、エクスプローラーで .packit ファイルを右クリックし、[プログラムから開く] > [別のプログラムを選択] で PackIt を選んで、[常に使う] を選んでください。
 
 {0:N0} file failed|{0:N0} files failed
-= {0:N0} 個のファイルが失敗しました
+= {0:N0} 個のファイルを処理できませんでした
 
 Ready
 = 準備完了
@@ -739,13 +751,13 @@ Off
 = オフ
 
 System value
-= システムの値
+= システムの設定
 
 &Dark mode:
 = ダーク モード(&D):
 
 System value follows the dark mode setting of Windows.
-= システムの値は、Windows のダーク モードの設定に従います。
+= [システムの設定] を選ぶと、Windows のダーク モードの設定に従います。
 
 Same as Windows
 = Windows と同じ
@@ -866,3 +878,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub から最新のバージョンを取得できませんでした。
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= このアーカイブの一部がひどく壊れているため、その中の名前を読み取れません。ファイルが不足している可能性があり、その部分の隣にあった救出済みのファイルも壊れている可能性があります。
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= 救出したファイルの 1 つが壊れている可能性がありますが、この種類のアーカイブではどれかわかりません。
+
+PackIt cannot extract this special kind of file.
+= PackIt はこの特殊な種類のファイルを展開できません。
+
+This is a link to {0}, which PackIt cannot make.
+= これは {0} へのリンクで、PackIt では作成できません。
+
+The mark at the end of this archive is not there, so files may be missing.
+= このアーカイブの末尾の印がないため、ファイルが不足している可能性があります。
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= このアーカイブの末尾にあるファイルの一覧がありません。アーカイブが途中で終わっている場合、それより後のファイルは失われており、その名前もわかりません。
+
+Another program is using the clipboard. Try again.
+= 別のプログラムがクリップボードを使用しています。もう一度お試しください。
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= 別のプログラムがファイルを使用しているため、{0} を元の名前に戻せませんでした。現在の名前は {1} です。

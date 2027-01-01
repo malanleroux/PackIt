@@ -84,7 +84,7 @@ public abstract class CompatibilityTests : DifficultFiles
         SevenZipOk(["t", archive, .. key]);
         SevenZipOk(["x", archive, "-otheirs", .. key]);
         if (name.EndsWith(".gz")) SevenZipOk("x", At("theirs/a.tar"), "-otar");
-        AssertSameAsData(At(name.EndsWith(".gz") ? "tar" : "theirs"));
+        AssertSameAsData(At(name.EndsWith(".gz") ? "tar" : "theirs"), name is "a.zip" or "a.packit" ? Clock.SevenZipRead : Clock.Same);
 
         if (password is not null) Assert.Throws<ArchivePasswordException>(() => ArchiveReader.Extract(archive, At("no"), "wrong"));
     }
@@ -292,4 +292,15 @@ public sealed class FormatTests : DifficultFiles
     [Fact]
     public void Numbered_tar_gz_keeps_its_whole_extension() =>
         Assert.Equal("a (2).tar.gz", SafePath.MakeUnique("a.tar.gz", n => n == "a.tar.gz"));
+
+    [SevenZipFact]
+    public void A_large_dictionary_is_no_damage()
+    {
+        // 7-Zip takes a dictionary of more than 64 MB with its stronger settings, if there is that much to compress.
+        var line = System.Text.Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, 5000).Select(i => $"{i * 7919 % 10007} ")));
+        using (var file = File.Create(At("big.txt")))
+            while (file.Length < 70 << 20) file.Write(line);
+        SevenZipOk("a", "a.7z", "big.txt", "-mx=1", "-m0=LZMA2:d=96m");
+        AssertClean(ArchiveReader.Test(At("a.7z")));
+    }
 }

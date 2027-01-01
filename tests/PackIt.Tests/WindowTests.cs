@@ -103,7 +103,16 @@ public sealed class WindowTests : ArchiveTests
             TempFolders.Remember(open);
             System.IO.File.WriteAllText(changed, "changed by the user");
             System.IO.File.WriteAllText(own, "made by the user");
-            TempFolders.Delete();
+            // File Explorer may still be copying it, and it can still be pasted as long as it is on the clipboard.
+            string pasted = TempFolders.Make(forDragging: true), stopped = TempFolders.Make(forDragging: true);
+            System.IO.File.WriteAllText(Path.Combine(pasted, "pasted.txt"), "copy");
+            System.IO.File.WriteAllText(Path.Combine(stopped, "half.txt"), "not remembered");
+            TempFolders.Remember(pasted);
+            TempFolders.Discard(stopped);
+            Assert.False(Directory.Exists(stopped));
+            TempFolders.Delete([Path.Combine(pasted, "pasted.txt")], TimeSpan.Zero);
+            Assert.True(Directory.Exists(pasted));
+            Others.DeleteFolder(pasted);
             Assert.False(Directory.Exists(drag));
             Assert.Equal([changed, own], Directory.GetFiles(open).Order());
         }
@@ -112,5 +121,16 @@ public sealed class WindowTests : ArchiveTests
             Others.DeleteFolder(open);
             if (Directory.Exists(drag)) Others.DeleteFolder(drag);
         }
+    }
+
+    [Fact]
+    public void A_folder_chosen_together_with_a_file_in_it_stays_whole()
+    {
+        Directory.CreateDirectory(At("report"));
+        System.IO.File.WriteAllText(At("report/report.docx"), "a");
+        System.IO.File.WriteAllText(At("report/other.txt"), "b");
+        ZipBuilder.Create(At("z.zip"), [At("report")]);
+        ArchiveReader.Extract(At("z.zip"), At("out"), paths: ["report", "report/report.docx"], withoutFolders: true);
+        Assert.Equal(["report/other.txt", "report/report.docx"], Directory.GetFiles(At("out"), "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(At("out"), f).Replace('\\', '/')).Order());
     }
 }

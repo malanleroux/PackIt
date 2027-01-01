@@ -220,7 +220,11 @@ internal sealed class Iso9660Reader
             {
                 var field = extra[..length];
                 extra = extra[length..];
-                if (field is [(byte)'N', (byte)'M', >= 5, ..]) name.AddRange(field[5..]);
+                if (field is [(byte)'N', (byte)'M', >= 5, ..])
+                {
+                    if (name.Count > 1024) throw Damaged.Archive(); // made to fill the memory
+                    name.AddRange(field[5..]);
+                }
                 else if (field is [(byte)'C', (byte)'L', >= 12, ..]) movedTo = BinaryPrimitives.ReadUInt32LittleEndian(field[4..]);
                 // A folder that was moved shows up where it belongs. A link to another file has no contents.
                 else if (field is [(byte)'R', (byte)'E', ..] or [(byte)'S', (byte)'L', ..]) isSkipped = true;
@@ -254,6 +258,7 @@ internal sealed class UdfReader
     private readonly Disc _disc;
     private readonly List<Func<uint, long>> _partitions = [];
     private readonly List<DiscEntry> _entries = [];
+    private int _pieces;
 
     /// <summary>Returns null if the disc has no such list, or one that PackIt cannot read.</summary>
     public static IReadOnlyList<DiscEntry>? TryRead(Disc disc)
@@ -303,6 +308,7 @@ internal sealed class UdfReader
         var at = 440;
         for (var maps = U32(volume, 268); maps > 0; maps--, at += volume[at + 1])
         {
+            if (volume[at + 1] < 6) return false; // it would stay here forever
             if (volume[at] == 1)
             {
                 var start = starts[U16(volume, at + 4)];
@@ -405,6 +411,8 @@ internal sealed class UdfReader
                     (at, end) = (24, (int)Math.Min(block.Length, 24 + U32(block, 20)));
                     continue;
                 }
+                // For the whole disc, because many names can share one long list.
+                if (++_pieces > 5_000_000) throw Damaged.Archive();
                 pieces.Add((start, bytes));
             }
         }

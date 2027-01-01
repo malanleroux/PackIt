@@ -1,5 +1,3 @@
-using SharpCompress.Readers;
-
 namespace PackIt.Core;
 
 /// <summary>A compressed tar such as .tar.gz or .tar.xz, which shows its files, or one compressed file.</summary>
@@ -8,9 +6,7 @@ internal sealed class CompressedSource : ArchiveSource
     private readonly ArchiveFile _file;
     private readonly Unpacker _unpacker;
     private readonly CancellationToken _token;
-    private readonly Stream? _contents;
-    private readonly IReader? _tar; // null if there are no files in it
-    private readonly bool _isTar;
+    private readonly TarContents? _tar; // null if it is one file
 
     public static ArchiveSource? TryOpen(ArchiveFile file, string? password, CancellationToken token) =>
         Unpacker.For(file) is { } unpacker ? new CompressedSource(file, unpacker, token) : null;
@@ -26,11 +22,7 @@ internal sealed class CompressedSource : ArchiveSource
         }
         if (start.Length == 0) return;
         // A tar without files has nothing but zeros.
-        _isTar = TarHeader.IsHeader(start) || (!start.AsSpan().ContainsAnyExcept((byte)0) && IsNamedTar);
-        if (!TarHeader.IsHeader(start)) return;
-        _contents = Unpack();
-        try { _tar = ReaderFactory.OpenReader(_contents, new ReaderOptions { LeaveStreamOpen = true }); }
-        catch { _contents.Dispose(); throw; }
+        if (TarHeader.IsHeader(start) || (TarHeader.IsEmpty(start) && IsNamedTar)) _tar = new TarContents(Unpack, unpacker.Name, isPacked: true);
     }
 
     private bool IsNamedTar => Path.GetFileNameWithoutExtension(_file.Path).EndsWith(".tar", StringComparison.OrdinalIgnoreCase)
@@ -43,35 +35,29 @@ internal sealed class CompressedSource : ArchiveSource
         catch { file.Dispose(); throw; }
     }
 
-    public override string Format => _isTar ? "TAR" : _unpacker.Name.ToUpperInvariant();
-    public override bool CanModify => _isTar && _unpacker.Name == "GZip" && !_file.IsSplit;
-    public override bool IsCheckedAtEnd => _isTar;
+    public override string Format => _tar is not null ? "TAR" : _unpacker.Name.ToUpperInvariant();
+    public override bool CanModify => _tar is not null && _unpacker.Name == "GZip" && !_file.IsSplit;
+    public override bool IsCheckedAtEnd => _tar is not null;
 
-    /// <summary>The library stops at the end of the tar, and so never gets to the checksum.</summary>
-    public override void CheckEnd()
+    public override void CheckEnd(bool isWhole) => _tar?.CheckEnd(isWhole);
+
+    public override void VisitList(Func<ArchiveItem, bool> visitor)
     {
-        try { _contents?.CopyTo(Stream.Null); }
-        catch (Exception ex) when (ex is not (OperationCanceledException or UnauthorizedAccessException or InvalidDataException)) { throw new InvalidDataException(ex.Message, ex); }
+        if (_tar is not null) _tar.VisitList(visitor);
+        else base.VisitList(visitor);
     }
 
     public override void Visit(Func<ArchiveItem, Func<Stream>, bool> visitor)
     {
-        if (!_isTar)
+        if (_tar is not null)
         {
-            var (stored, modified, size) = _unpacker.Describe(_file);
-            var name = SafePath.Normalize(Path.GetFileName(stored ?? ""));
-            if (name.Length == 0) name = Path.GetFileNameWithoutExtension(SplitFiles.WithoutNumber(_file.Path));
-            visitor(new ArchiveItem(name, false, size, _file.Length, modified ?? File.GetLastWriteTime(_file.Path), false, _unpacker.Name, null), Unpack);
+            _tar.Visit(visitor);
             return;
         }
-        while (_tar?.MoveToNextEntry() == true)
-        {
-            var entry = _tar.Entry;
-            var name = SafePath.Normalize(entry.Key);
-            if (name.Length == 0) continue;
-            var item = new ArchiveItem(name, entry.IsDirectory, Math.Max(0, entry.Size), 0, ToLocal(entry.LastModifiedTime), false, entry.IsDirectory ? "" : _unpacker.Name, null);
-            if (!visitor(item, _tar.OpenEntryStream)) return;
-        }
+        var (stored, modified, size) = _unpacker.Describe(_file);
+        var name = SafePath.Normalize(Path.GetFileName(stored ?? ""));
+        if (name.Length == 0) name = Path.GetFileNameWithoutExtension(SplitFiles.WithoutNumber(_file.Path));
+        visitor(new ArchiveItem(name, false, size, _file.Length, modified ?? File.GetLastWriteTime(_file.Path), false, _unpacker.Name, null), Unpack);
     }
 
     public override void Edit(Changes changes, ZipOptions options, string target, ProgressTracker tracker)
@@ -85,11 +71,7 @@ internal sealed class CompressedSource : ArchiveSource
         gzip.Complete();
     }
 
-    public override void Dispose()
-    {
-        _tar?.Dispose();
-        _contents?.Dispose();
-    }
+    public override void Dispose() => _tar?.Dispose();
 
     /// <summary>Always closes the file, because some of the streams that unpack do not.</summary>
     private sealed class Contents(Stream unpacked, Stream file) : ReadOnlyStream

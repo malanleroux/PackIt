@@ -28,9 +28,10 @@ public static class ArchiveRepair
     {
         var start = file.Start(TarHeader.BlockSize);
         var extension = Path.GetExtension(SplitFiles.WithoutNumber(file.Path)).ToLowerInvariant();
+        if (start.Length == TarHeader.BlockSize && TarHeader.IsHeader(start)) return TarRepair.Repair; // also if the first name in it starts with PK
         if (start is [(byte)'P', (byte)'K', ..] || extension is ".zip" or ArchiveNames.PackItExtension or ".jar" or ".nupkg") return ZipRepair.Repair;
         if (start is [0x1F, 0x8B, ..]) return file.Name.Contains(".tar.", StringComparison.OrdinalIgnoreCase) || file.Name.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase) ? TarRepair.RepairGz : null;
-        return extension == ".tar" || (start.Length == TarHeader.BlockSize && TarHeader.IsHeader(start)) ? TarRepair.Repair : null;
+        return extension == ".tar" ? TarRepair.Repair : null;
     }
 
     /// <param name="newPath">Where the new archive comes. Nothing may be there.</param>
@@ -45,6 +46,8 @@ public static class ArchiveRepair
             using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 128 * 1024);
             result = repair(file, output, tracker);
             if (result.Saved == 0) throw new ArchiveException(T("Nothing in this archive can be saved."));
+            output.Dispose();
+            ArchiveReader.CopyZoneIdentifier(path, temp);
         }, tracker);
         return result!;
     }

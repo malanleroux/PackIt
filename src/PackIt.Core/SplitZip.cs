@@ -11,14 +11,57 @@ internal static class SplitZip
     private const int EndSize = 22, End64Size = 56, LocatorSize = 20, HeaderSize = 46;
     private const uint EndSignature = 0x06054b50, End64Signature = 0x06064b50, LocatorSignature = 0x07064b50, HeaderSignature = 0x02014b50;
 
+    /// <summary>In how many files a zip is, according to the last one of them. Null if that is damaged.</summary>
+    public static long? CountFiles(string last)
+    {
+        using var zip = new JoinedStream([last], [], default);
+        var tail = Read(zip, Math.Max(0, zip.Length - EndSize - ushort.MaxValue), zip.Length);
+        if (FindEnd(tail) is not (>= 0 and var end)) return null;
+        var endAt = zip.Length - tail.Length + end;
+        return endAt >= LocatorSize && Read(zip, endAt - LocatorSize, endAt) is var locator && U32(locator, 0) == LocatorSignature ? U32(locator, 16) : U16(tail, end + 4) + 1;
+    }
+
+    /// <summary>
+    /// Some programs put more than 65,535 files in a zip, although it then needs a second record to tell how many. Without that, the number
+    /// starts again at zero. With exactly as many, the number looks as if there is a second record.
+    /// </summary>
+    public static bool HasMoreThanItSays(string path)
+    {
+        const int most = ushort.MaxValue;
+        if (!File.Exists(path) || new FileInfo(path).Length < most * (HeaderSize + 1L)) return false;
+        using var zip = new JoinedStream([path], [], default);
+        if (!Read(zip, 0, 2).AsSpan().SequenceEqual("PK"u8)) return false;
+        var tail = Read(zip, zip.Length - EndSize - most, zip.Length);
+        if (FindEnd(tail) is not (>= 0 and var end) || U16(tail, end + 4) != 0) return false;
+        var endAt = zip.Length - tail.Length + end;
+        var isFull = U16(tail, end + 10) == most;
+        if (isFull && U32(Read(zip, endAt - LocatorSize, endAt), 0) == LocatorSignature) return false;
+        long size = U32(tail, end + 12), start = U32(tail, end + 16);
+        if (size <= (long)most * HeaderSize || size > int.MaxValue || start + size > zip.Length) return false;
+        var directory = Read(zip, start, start + size);
+        var at = 0;
+        for (var i = 0; i < U16(tail, end + 10); i++)
+        {
+            if (at + HeaderSize > directory.Length || U32(directory, at) != HeaderSignature) return false;
+            at += HeaderSize + U16(directory, at + 28) + U16(directory, at + 30) + U16(directory, at + 32);
+        }
+        return (isFull && at == directory.Length) || at + HeaderSize <= directory.Length && U32(directory, at) == HeaderSignature;
+    }
+
+    private static int FindEnd(byte[] tail)
+    {
+        var end = tail.Length - EndSize;
+        while (end >= 0 && !(U32(tail, end) == EndSignature && end + EndSize + U16(tail, end + 20) == tail.Length)) end--;
+        return end;
+    }
+
     /// <summary>The new list, which has to come after the last file.</summary>
     public static byte[] MakeDirectory(IReadOnlyList<string> parts)
     {
         using var zip = new JoinedStream(parts, [], default);
         var last = zip.StartOf(parts.Count - 1);
         var tail = Read(zip, Math.Max(last, zip.Length - EndSize - ushort.MaxValue), zip.Length);
-        var end = tail.Length - EndSize;
-        while (end >= 0 && !(U32(tail, end) == EndSignature && end + EndSize + U16(tail, end + 20) == tail.Length)) end--;
+        var end = FindEnd(tail);
         if (end < 0) throw Damaged.Archive();
         // The files are numbered from zero, so the last number tells how many there should be.
         long disks = U16(tail, end + 4) + 1, count = U16(tail, end + 10), size = U32(tail, end + 12), disk = U16(tail, end + 6), start = U32(tail, end + 16);
@@ -37,7 +80,8 @@ internal static class SplitZip
         start += Start(disk);
         var directory = Read(zip, start, start + size);
         var result = new MemoryStream();
-        for (var (at, i) = (0, 0L); i < count; i++)
+        var found = 0L;
+        for (var at = 0; found < count || (at + 4 <= directory.Length && U32(directory, at) == HeaderSignature); found++) // see HasMoreThanItSays
         {
             if (at + HeaderSize > directory.Length || U32(directory, at) != HeaderSignature) throw Damaged.Archive();
             var (name, extra, comment) = (U16(directory, at + 28), U16(directory, at + 30), U16(directory, at + 32));
@@ -46,7 +90,7 @@ internal static class SplitZip
             WriteEntry(result, directory.AsSpan(at, length), name, extra);
             at += length;
         }
-        WriteEnd(result, zip.Length, count);
+        WriteEnd(result, zip.Length, found);
         return result.ToArray();
 
         long Start(long number) => number < parts.Count ? zip.StartOf((int)number) : throw Damaged.Archive();

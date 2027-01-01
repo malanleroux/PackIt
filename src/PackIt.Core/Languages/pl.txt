@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = Tego pliku zip nie można zmienić, bo jest uszkodzony albo nietypowy. Można go wypakować i utworzyć nowy.
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= Nie udało się sprawdzić plików z hasłem. Przetestuj nowe archiwum, aby się dowiedzieć, czy są w porządku.
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= Nie udało się sprawdzić niektórych uratowanych plików, na przykład tych z hasłem. Przetestuj nowe archiwum, aby się dowiedzieć, czy są w porządku.
 
 Waiting for another PackIt window that uses this zip...
 = Oczekiwanie na inne okno PackIt, które używa tego pliku zip...
@@ -289,7 +289,7 @@ AES-256: strong
 = AES-256: silne
 
 AES-256: strong, but may not open in Windows Explorer
-= AES-256: silne, ale może się nie otworzyć w Eksploratorze Windows
+= AES-256: silne, ale może się nie otworzyć w Eksploratorze plików
 
 ZipCrypto: weak, but a .zip with it opens everywhere
 = ZipCrypto: słabe, ale plik .zip otwiera się wtedy wszędzie
@@ -432,6 +432,18 @@ From a folder...
 Open
 = Otwórz
 
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
+
 Open an archive (Ctrl+O)
 = Otwórz archiwum (Ctrl+O)
 
@@ -490,7 +502,7 @@ Packed
 = Spakowany
 
 Modified
-= Zmodyfikowano
+= Data modyfikacji
 
 Type
 = Typ
@@ -661,7 +673,7 @@ Skip
 = {0} już istnieje w {1}
 
 What should happen with files that are already there? Keep both gives the extracted ones a number.
-= Co zrobić z plikami, które już tam są? Zachowaj oba dodaje numer do wypakowanych plików.
+= Co zrobić z plikami, które już tam są? "Zachowaj oba" dodaje numer do wypakowanych plików.
 
 Open download page
 = Otwórz stronę pobierania
@@ -712,7 +724,7 @@ Show PackIt in the "&Send to" menu
 = Pokazuj PackIt w menu "&Wyślij do"
 
 Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
-= Wysyłaj do PackIt pliki, aby je spakować, albo archiwum, aby je otworzyć. Kliknij prawym przyciskiem pliki, aby znaleźć Wyślij do {0}.
+= Wysyłaj do PackIt pliki, aby je spakować, albo archiwum, aby je otworzyć. Kliknij prawym przyciskiem pliki, aby znaleźć "Wyślij do" {0}.
 
 &Open .packit files with PackIt
 = &Otwieraj pliki .packit w PackIt
@@ -866,3 +878,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub nie podał najnowszej wersji.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Część tego archiwum jest tak uszkodzona, że nie można odczytać zawartych w niej nazw. Może brakować plików, a uratowany plik obok tej części może być uszkodzony.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Jeden z uratowanych plików może być uszkodzony, ale ten typ archiwum nie wskazuje który.
+
+PackIt cannot extract this special kind of file.
+= PackIt nie może wypakować tego szczególnego rodzaju pliku.
+
+This is a link to {0}, which PackIt cannot make.
+= To jest łącze do {0}, którego PackIt nie może utworzyć.
+
+The mark at the end of this archive is not there, so files may be missing.
+= Brakuje znacznika na końcu tego archiwum, więc może brakować plików.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= Lista plików na końcu tego archiwum zniknęła. Jeśli archiwum kończy się zbyt wcześnie, pliki, które były dalej, są utracone, a ich nazwy nie są znane.
+
+Another program is using the clipboard. Try again.
+= Inny program używa schowka. Spróbuj ponownie.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Inny program używa tych plików, więc {0} nie odzyskał swojej starej nazwy. Teraz nazywa się {1}.

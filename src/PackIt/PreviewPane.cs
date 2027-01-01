@@ -18,6 +18,7 @@ internal sealed class PreviewPane : Panel
     private readonly Label _note = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = SystemColors.GrayText, UseMnemonic = false };
     private readonly Label _about = new() { Dock = DockStyle.Bottom, AutoEllipsis = true, UseMnemonic = false, ForeColor = SystemColors.GrayText, TextAlign = ContentAlignment.MiddleLeft };
     private CancellationTokenSource? _reading;
+    private Task _work = Task.CompletedTask; // also what was stopped, but is still busy
 
     public PreviewPane()
     {
@@ -41,6 +42,14 @@ internal sealed class PreviewPane : Panel
         _picture.SetPicture(null);
     }
 
+    /// <summary>Stops reading. The task ends once the archive is closed, which can take a moment.</summary>
+    public Task Stop()
+    {
+        _reading?.Cancel();
+        _reading = null;
+        return _work;
+    }
+
     private void Show(Control visible)
     {
         foreach (var control in new Control[] { _picture, _text, _note }) control.Visible = control == visible;
@@ -62,6 +71,7 @@ internal sealed class PreviewPane : Panel
                 var data = read(isPicture ? MostPicture : PlainText.Most, reading.Token);
                 return isPicture ? ToPicture(data) : PlainText.From(data);
             }, reading.Token);
+            _work = Task.WhenAll(_work, work.ContinueWith(_ => { }, TaskScheduler.Default));
             if (await Task.WhenAny(work, Task.Delay(300)) != work && !reading.IsCancellationRequested && !IsDisposed) _note.Text = T("Loading...");
             var content = await work;
             if (reading.IsCancellationRequested || IsDisposed)

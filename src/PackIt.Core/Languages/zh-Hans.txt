@@ -61,7 +61,7 @@ PackIt cannot repair this type of archive. You can still extract it: the files t
 = PackIt 无法修复此类压缩包。您仍可以解压它：未损坏的文件会被解压出来。
 
 Nothing in this archive can be saved.
-= 此压缩包中没有可以挽救的内容。
+= 此压缩包中没有可以恢复的内容。
 
 This type of archive cannot have a password.
 = 此类压缩包不能设置密码。
@@ -70,7 +70,7 @@ This file is empty or too small to be an archive.
 = 此文件为空或太小，不可能是压缩包。
 
 This is not an archive, or PackIt does not know its type.
-= 这不是压缩包，或者 PackIt 不认识其类型。
+= 这不是压缩包，或者 PackIt 无法识别其类型。
 
 This compression or encryption method is not supported. ({0})
 = 不支持此压缩或加密方法。({0})
@@ -130,10 +130,10 @@ A .7z file without a password cannot get one afterwards. Make a new archive inst
 = 没有密码的 .7z 文件以后无法再添加密码。请改为新建压缩包。
 
 {0} is missing. All parts of this archive have to be in the same folder.
-= 缺少 {0}。此压缩包的所有部分都必须位于同一文件夹中。
+= 缺少 {0}。此压缩包的所有分卷都必须位于同一文件夹中。
 
 That would give more than {0} files. Choose a larger size for the parts.
-= 这将产生超过 {0} 个文件。请为各部分选择更大的大小。
+= 这将产生超过 {0} 个文件。请选择更大的分卷大小。
 
 This .tar file uses a feature that PackIt cannot change. You can extract it and make a new one.
 = 此 .tar 文件使用了 PackIt 无法更改的功能。您可以将其解压并新建一个。
@@ -148,10 +148,10 @@ The archive ends too early or cannot be read any further. Files that came after 
 = 压缩包过早结束或无法继续读取。其后的文件已丢失，且其名称未知。
 
 At least one of the saved files is damaged, but this type of archive does not tell which.
-= 挽救的文件中至少有一个已损坏，但此类压缩包无法指出是哪一个。
+= 恢复的文件中至少有一个已损坏，但此类压缩包无法指出是哪一个。
 
 This .xz file uses a feature that PackIt does not know.
-= 此 .xz 文件使用了 PackIt 不认识的功能。
+= 此 .xz 文件使用了 PackIt 无法识别的功能。
 
 {0} is one of the files to compress. Choose another name for the new zip.
 = {0} 是要压缩的文件之一。请为新的 zip 选择其他名称。
@@ -189,8 +189,8 @@ This name is too long.
 This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
 = 此 zip 已损坏或不常见，因此无法更改。您可以将其解压并新建一个。
 
-Files with a password could not be checked. Test the new archive to find out whether they are all right.
-= 无法检查带密码的文件。请测试新的压缩包，以确认它们是否完好。
+Some of the saved files could not be checked, such as those with a password. Test the new archive to find out whether they are all right.
+= 部分文件无法检查，例如带密码的文件。请测试新的压缩包，以确认它们是否完好。
 
 Waiting for another PackIt window that uses this zip...
 = 正在等待另一个使用此 zip 的 PackIt 窗口...
@@ -280,7 +280,7 @@ Spli&t into files of:
 = 分卷大小(&T):
 
 Deflate: opens everywhere
-= Deflate: 随处可打开
+= Deflate: 任何 zip 程序都能打开
 
 Zstandard: smaller, but needs a newer program
 = Zstandard: 更小，但需要较新的程序
@@ -289,10 +289,10 @@ AES-256: strong
 = AES-256: 强
 
 AES-256: strong, but may not open in Windows Explorer
-= AES-256: 强，但可能无法在 Windows 资源管理器中打开
+= AES-256: 强，但可能无法在文件资源管理器中打开
 
 ZipCrypto: weak, but a .zip with it opens everywhere
-= ZipCrypto: 弱，但使用它的 .zip 随处可打开
+= ZipCrypto: 弱，但使用它的 .zip 可在任何 zip 程序中打开
 
 This file type cannot have a password.
 = 此文件类型不能设置密码。
@@ -364,7 +364,7 @@ Keep both files
 = 保留两个文件
 
 Extracting {0}
-= 正在解压 {0}
+= 解压 {0}
 
 Extract &to:
 = 解压到(&T):
@@ -432,6 +432,18 @@ From a folder...
 Open
 = 打开
 
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
+
 Open an archive (Ctrl+O)
 = 打开压缩包 (Ctrl+O)
 
@@ -490,7 +502,7 @@ Packed
 = 压缩后
 
 Modified
-= 修改时间
+= 修改日期
 
 Type
 = 类型
@@ -607,7 +619,7 @@ You chose another program for .packit files earlier, and Windows keeps to that c
 = 您之前为 .packit 文件选择了其他程序，Windows 会保持该选择。\n\n若要更改，请在文件资源管理器中右键单击 .packit 文件，选择“打开方式”>“选择其他应用”，选中 PackIt，然后选择“始终”。
 
 {0:N0} file failed|{0:N0} files failed
-= {0:N0} 个文件失败
+= {0:N0} 个文件处理失败
 
 Ready
 = 就绪
@@ -739,13 +751,13 @@ Off
 = 关
 
 System value
-= 系统值
+= 跟随系统
 
 &Dark mode:
 = 深色模式(&D):
 
 System value follows the dark mode setting of Windows.
-= “系统值”跟随 Windows 的深色模式设置。
+= “跟随系统”表示使用 Windows 的深色模式设置。
 
 Same as Windows
 = 与 Windows 相同
@@ -808,7 +820,7 @@ Repairing
 = 正在修复
 
 {0:N0} file was saved.|{0:N0} files were saved.
-= 已挽救 {0:N0} 个文件。
+= 已恢复 {0:N0} 个文件。
 
 {0:N0} file was damaged and is lost:|{0:N0} files were damaged and are lost:
 = {0:N0} 个文件已损坏并丢失:
@@ -866,3 +878,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub 未提供最新版本。
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= 此压缩包的一部分损坏严重，无法读取其中的名称。可能缺少文件，与该部分相邻的已恢复文件也可能已损坏。
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= 恢复的文件中可能有一个已损坏，但此类压缩包无法指出是哪一个。
+
+PackIt cannot extract this special kind of file.
+= PackIt 无法解压这种特殊类型的文件。
+
+This is a link to {0}, which PackIt cannot make.
+= 这是指向 {0} 的链接，PackIt 无法创建。
+
+The mark at the end of this archive is not there, so files may be missing.
+= 此压缩包末尾的标记不存在，因此可能缺少文件。
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= 此压缩包末尾的文件列表已丢失。如果压缩包过早结束，其后的文件已丢失，且其名称未知。
+
+Another program is using the clipboard. Try again.
+= 另一个程序正在使用剪贴板。请重试。
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= 另一个程序正在使用这些文件，因此 {0} 无法恢复原来的名称。它现在的名称是 {1}。

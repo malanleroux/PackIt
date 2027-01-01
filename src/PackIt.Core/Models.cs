@@ -12,6 +12,12 @@ public sealed record ArchiveItem(
     uint? Crc)
 {
     public string Name => Path[(Path.LastIndexOf('/') + 1)..];
+
+    /// <summary>Why PackIt cannot extract this, although nothing is wrong with the archive. Mostly null.</summary>
+    public string? Problem { get; init; }
+
+    /// <summary>The size of these together. A damaged or hostile archive can give sizes that are too large to add up.</summary>
+    public static long TotalSize(IEnumerable<ArchiveItem> items) => items.Aggregate(0L, (sum, i) => i.Size > long.MaxValue - sum ? long.MaxValue : sum + i.Size);
 }
 
 public sealed record ArchiveListing(string Format, bool CanModify, IReadOnlyList<ArchiveItem> Items);
