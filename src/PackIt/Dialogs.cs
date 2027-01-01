@@ -39,6 +39,15 @@ internal abstract class RowDialog : Form
     /// <summary>A line of text as it is. In other labels, an "&" underlines the next letter.</summary>
     protected Label Plain(string text) => new() { Text = text, UseMnemonic = false, AutoSize = true, MaximumSize = new Size(LogicalToDeviceUnits(480), 0), Margin = new Padding(3, 0, 3, 8) };
 
+    /// <summary>Small print below an option.</summary>
+    protected Label Explanation(string text)
+    {
+        var about = Plain(text);
+        about.ForeColor = SystemColors.GrayText;
+        about.Margin = new Padding(LogicalToDeviceUnits(20), 2, 3, 8);
+        return about;
+    }
+
     protected void Wide(Control control)
     {
         _table.Controls.Add(control);

@@ -7,6 +7,8 @@ internal sealed class SetupDialog : RowDialog
 {
     private readonly TextBox _folder = new();
     private readonly CheckBox _desktop = new() { Text = "Put a shortcut on the &desktop", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+    private readonly CheckBox _updates = new() { Text = "Tell me when there is a &new version", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+    private readonly UpdateCheck _updateCheck = UpdateCheck.ForThisUser();
     private readonly Installer _installer;
 
     private SetupDialog(Installer installer) : base("PackIt Setup", installer.InstalledFolder is null ? "&Install" : "&Update")
@@ -22,6 +24,10 @@ internal sealed class SetupDialog : RowDialog
             : $"PackIt is installed already. This replaces it by version {Application.ProductVersion.Split('+')[0]}. Your options stay as they are."));
         Row("&Folder:", installed is null ? WithButton(_folder, Browse) : _folder);
         Wide(_desktop);
+        _updates.Checked = _updateCheck.IsEnabled;
+        _updates.AccessibleDescription = OptionsDialog.UpdatePrivacy;
+        Wide(_updates);
+        Wide(Explanation(OptionsDialog.UpdatePrivacy));
         Finish();
         Ok.Click += (_, _) => Install();
     }
@@ -68,6 +74,7 @@ internal sealed class SetupDialog : RowDialog
         {
             using var notices = new StreamReader(typeof(SetupDialog).Assembly.GetManifestResourceStream(Installer.NoticesName)!);
             _installer.Install(Environment.ProcessPath!, Path.GetFullPath(Folder), _desktop.Checked, notices.ReadToEnd(), Application.ProductVersion.Split('+')[0]);
+            _updateCheck.IsEnabled = _updates.Checked;
             RightClickMenu.TellExplorer();
         }
         catch (UnauthorizedAccessException) { Reject("Windows does not let you change that folder. Choose another one, such as the one that was suggested."); }

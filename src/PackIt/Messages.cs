@@ -40,6 +40,18 @@ internal static class Messages
         };
     }
 
+    /// <summary>Tells about a newer version, and opens the page to download it if the user wants to. Returns false if this version is to be skipped.</summary>
+    public static bool OfferUpdate(IWin32Window owner, Version version, Version current)
+    {
+        const string open = "Open download page", skip = "Skip this version";
+        var isInstalled = string.Equals(Installer.ForThisUser().InstalledFolder, Path.GetDirectoryName(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase);
+        var answer = Show(owner, $"PackIt {version} is available. You have version {current}.\n\n"
+            + (isInstalled ? "Download PackIt-Setup.exe, close PackIt, and run the file." : "Download PackIt.exe, close PackIt, and replace the file you use now.")
+            + " Your options stay as they are.", StockIconId.Info, open, skip, "Later");
+        if (answer == open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(UpdateCheck.DownloadPage) { UseShellExecute = true })?.Dispose();
+        return answer != skip;
+    }
+
     /// <summary>"1 file", "2 files".</summary>
     public static string Count(int number, string thing) => $"{number:N0} {thing}{(number == 1 ? "" : "s")}";
 

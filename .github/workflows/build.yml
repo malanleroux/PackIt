@@ -1,0 +1,103 @@
+# Tests and builds every change. For a tag such as v1.2.0 it also signs the program, if signing is set up, and prepares the
+# release as a draft. docs/RELEASING.md explains how to use it.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Check that the tag is the version of the program
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/PackIt/PackIt.csproj)).SelectSingleNode('//Version').InnerText
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but PackIt.csproj says $version." }
+      - name: Test
+        run: dotnet test tests/PackIt.Tests -c Release
+      - name: Build
+        run: dotnet publish src/PackIt -c Release -o publish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: publish/PackIt.exe
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-latest
+    # Someone has to approve each signature at SignPath, so this may wait a while.
+    timeout-minutes: 350
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Uploaded again, because SignPath takes the artifact by its number, which only the job that uploads it knows.
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned
+          path: files
+      - id: to-sign
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: to-sign
+          path: files/PackIt.exe
+      - name: Sign
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: PackIt
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.to-sign.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: files
+      - name: Check the signature
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature files/PackIt.exe
+          $signature | Format-List
+          if ($signature.Status -ne 'Valid') { throw 'PackIt.exe has no valid signature.' }
+      - name: Collect the files of the release
+        shell: pwsh
+        run: |
+          # The setup file is the same program under another name, so it has the same signature.
+          Copy-Item files/PackIt.exe files/PackIt-Setup.exe
+          Copy-Item THIRD-PARTY-NOTICES.md files
+      - name: Record that these files were built here, from this source
+        uses: actions/attest@v4
+        with:
+          subject-path: files/*.exe
+      - name: Prepare the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME files/PackIt.exe files/PackIt-Setup.exe files/THIRD-PARTY-NOTICES.md --repo $env:GITHUB_REPOSITORY --draft --verify-tag --generate-notes --title "PackIt $($env:GITHUB_REF_NAME.TrimStart('v'))"
+          if ($LASTEXITCODE) { throw 'The release was not made.' }

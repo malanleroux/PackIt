@@ -29,6 +29,8 @@ internal sealed class MainForm : Form
     private readonly RightClickMenu _rightClick = RightClickMenu.ForThisUser(), _dragging = RightClickMenu.ForThisUser(forDragging: true);
     private readonly FileType _fileType = FileType.ForThisUser();
     private readonly SendToMenu _sendTo = SendToMenu.ForThisUser();
+    private readonly UpdateCheck _updates = UpdateCheck.ForThisUser();
+    private readonly ToolStripStatusLabel _update = new() { IsLink = true, Visible = false };
 
     private string? _archive;
     private string? _password;
@@ -67,7 +69,7 @@ internal sealed class MainForm : Form
             new ToolStripMenuItem("A folder...", null, (_, _) => Guard(() => PickFolder(AddToZip))));
         _test = Tool("Test", '\uE73E', Color.Teal, "Check the archive for damage", TestArchive);
         _delete = Tool("Delete", '\uE74D', Color.Firebrick, "Delete the selection from the archive (Del)", DeleteSelected);
-        var options = Tool("Options", '\uE713', Color.DimGray, "Add PackIt to File Explorer, or change its colours", ShowOptions);
+        var options = Tool("Options", '\uE713', Color.DimGray, "Add PackIt to File Explorer, change its colours, or look for updates", ShowOptions);
         options.Alignment = ToolStripItemAlignment.Right;
         _tools.Items.AddRange([newZip, open, new ToolStripSeparator(), _extract, _add, _delete, _test, options]);
         foreach (ToolStripItem item in _tools.Items)
@@ -95,7 +97,10 @@ internal sealed class MainForm : Form
         _list.SelectedIndexChanged += (_, _) => UpdateStateSoon();
 
         var statusBar = new StatusStrip();
-        statusBar.Items.Add(_status);
+        statusBar.Items.AddRange([_status, _update]);
+        if (_isDark) _update.LinkColor = _update.ActiveLinkColor = Color.LightSkyBlue;
+        _update.Click += (_, _) => Guard(OfferUpdate);
+        ShowUpdate();
         _hint.Font = new Font(Font.FontFamily, Font.Size * 1.3f);
         // Docking is applied from the last control added to the first.
         Controls.AddRange([_list, _hint, _nav, _tools, statusBar]);
@@ -138,7 +143,30 @@ internal sealed class MainForm : Form
             _sendTo.RepairAfterMove();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { /* the menus are only a convenience */ }
+        LookForUpdate();
         if (archive is not null) Guard(() => Load_(archive));
+    }
+
+    /// <summary>Looks in the background, if it is time to. Without a connection there is nothing to tell, and it tries again next time.</summary>
+    private async void LookForUpdate()
+    {
+        if (!_updates.IsDue) return;
+        try { await _updates.CheckAsync(); }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException) { return; }
+        if (!IsDisposed) ShowUpdate();
+    }
+
+    private void ShowUpdate()
+    {
+        var newer = _updates.Newer;
+        _update.Visible = newer is not null;
+        _update.Text = $"PackIt {newer} is available";
+    }
+
+    private void OfferUpdate()
+    {
+        if (_updates.Newer is { } newer && !Messages.OfferUpdate(this, newer, _updates.Current)) _updates.Skip(newer);
+        ShowUpdate();
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -364,9 +392,11 @@ internal sealed class MainForm : Form
 
     private void ShowOptions()
     {
-        var now = new Choices(_rightClick.IsEnabled, _dragging.IsEnabled, _sendTo.IsEnabled, _fileType.IsEnabled, Settings.DarkMode);
-        using var dialog = new OptionsDialog(now);
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Chosen == now) return;
+        var now = new Choices(_rightClick.IsEnabled, _dragging.IsEnabled, _sendTo.IsEnabled, _fileType.IsEnabled, _updates.IsEnabled, Settings.DarkMode);
+        using var dialog = new OptionsDialog(now, _updates);
+        var pressed = dialog.ShowDialog(this);
+        ShowUpdate(); // the window has a button to check
+        if (pressed != DialogResult.OK || dialog.Chosen == now) return;
         var chosen = dialog.Chosen;
 
         // Each by itself, so that a problem with one does not stop the others.
@@ -374,7 +404,9 @@ internal sealed class MainForm : Form
         if (chosen.Dragging != now.Dragging) Guard(() => Switch(chosen.Dragging, _dragging.Enable, _dragging.Disable));
         if (chosen.SendTo != now.SendTo) Guard(() => Switch(chosen.SendTo, _sendTo.Enable, _sendTo.Disable));
         if (chosen.FileType != now.FileType) Guard(() => Switch(chosen.FileType, _fileType.Enable, _fileType.Disable));
-        if (chosen with { DarkMode = now.DarkMode, SendTo = now.SendTo } != now) RightClickMenu.TellExplorer();
+        if (chosen.Updates != now.Updates) Guard(() => _updates.IsEnabled = chosen.Updates);
+        ShowUpdate();
+        if (chosen with { DarkMode = now.DarkMode, SendTo = now.SendTo, Updates = now.Updates } != now) RightClickMenu.TellExplorer();
         _status.Text = "Your options were saved";
 
         if (chosen.FileType && !now.FileType && FileType.ProgramInUse() is { } program && !string.Equals(program, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))

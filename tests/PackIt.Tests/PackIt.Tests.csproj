@@ -29,6 +29,7 @@
     <Compile Include="..\..\src\PackIt\SendToMenu.cs" Link="SendToMenu.cs" />
     <Compile Include="..\..\src\PackIt\Shortcut.cs" Link="Shortcut.cs" />
     <Compile Include="..\..\src\PackIt\Installer.cs" Link="Installer.cs" />
+    <Compile Include="..\..\src\PackIt\UpdateCheck.cs" Link="UpdateCheck.cs" />
   </ItemGroup>
 
 </Project>
