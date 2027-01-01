@@ -17,10 +17,10 @@ internal static class TarEditor
         var gone = new HashSet<string>(StringComparer.Ordinal);
         var renamed = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var seen = new Dictionary<string, string>(StringComparer.Ordinal);
-        var goneFolders = new HashSet<string>(StringComparer.Ordinal);
         while (scanner.Next() is { } header)
         {
             if (header.ReplacesForAll) throw CannotChange();
+            if (header.HasLostName) throw Damaged.Archive();
             if (header.IsGlobal)
             {
                 output.Write(header.Blocks);
@@ -31,12 +31,11 @@ internal static class TarEditor
             var wanted = path.Length == 0 ? path : changes.NewPath(path); // such as "./", the folder that everything is in
             var raw = Raw(header.Name);
             // The user chose one of them, but there is no telling which. In a folder that goes as a whole it does not matter.
-            if (wanted != path && !seen.TryAdd(path, raw) && seen[path] != raw && !(wanted is null ? goneFolders.Any(f => path.StartsWith(f + "/", StringComparison.Ordinal)) : KeepsName(path, wanted)))
+            if (wanted != path && !seen.TryAdd(path, raw) && seen[path] != raw && !(wanted is null ? changes.GoesWithFolder(path) : KeepsName(path, wanted)))
                 throw CannotChange();
             if (wanted is null)
             {
                 gone.Add(raw);
-                if (header.IsDirectory) goneFolders.Add(path);
                 continue;
             }
             byte[]? link = null;
@@ -77,10 +76,11 @@ internal static class TarEditor
     {
         string[] old = raw.Split('/'), shown = path.Split('/'), parts = wanted.Split('/');
         if (old.Length != shown.Length) return Encoding.UTF8.GetBytes(wanted); // it has a backslash, or a drive
-        var same = 0;
+        int same = 0, before = 0; // at the end, and at the start
         while (same < shown.Length && same < parts.Length && shown[^(same + 1)] == parts[^(same + 1)]) same++;
-        byte[] start = Encoding.UTF8.GetBytes(string.Join('/', parts[..^same])), end = Encoding.Latin1.GetBytes(string.Join('/', old[^same..]));
-        return start.Length == 0 ? end : end.Length == 0 ? start : [.. start, (byte)'/', .. end];
+        while (before < shown.Length - same && before < parts.Length - same && shown[before] == parts[before]) before++;
+        string[] all = [.. old[..before], .. parts[before..^same].Select(p => Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(p))), .. old[^same..]];
+        return Encoding.Latin1.GetBytes(string.Join('/', all));
     }
 
     private static string PathOf(byte[] name) => SafePath.Normalize(Encoding.UTF8.GetString(name));

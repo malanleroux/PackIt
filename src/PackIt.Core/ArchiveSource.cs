@@ -29,7 +29,8 @@ internal abstract class ArchiveSource : IDisposable
     public virtual bool IsCheckedAtEnd => false;
 
     /// <summary>After a visit, reads what comes after the last entry. Throws if a checksum there shows damage.</summary>
-    public virtual void CheckEnd() { }
+    /// <param name="isWhole">Whether everything was wanted, and not only some items that were all there.</param>
+    public virtual void CheckEnd(bool isWhole) { }
 
     /// <summary>Writes a copy of the archive with the changes to <paramref name="target"/>, a new file. Only if <see cref="CanModify"/>.</summary>
     /// <param name="options">For the files that are added.</param>
@@ -131,7 +132,7 @@ internal sealed class ZipSource(ArchiveFile file, string? password, Cancellation
     {
         // "PK" for ordinary zips, "MZ" for self-extracting ones.
         var start = file.Start(2);
-        if (start.AsSpan().SequenceEqual("PK"u8)) return true;
+        if (start.AsSpan().SequenceEqual("PK"u8)) return file.Start(TarHeader.BlockSize) is not { Length: TarHeader.BlockSize } block || !TarHeader.IsHeader(block); // a tar starts with a name
         if (!start.AsSpan().SequenceEqual("MZ"u8)) return false;
         try
         {

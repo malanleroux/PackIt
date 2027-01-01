@@ -432,6 +432,18 @@ From a folder...
 Open
 = Öffnen
 
+Ctrl
+= Strg
+
+Shift
+= Umschalt
+
+Enter
+= Eingabe
+
+Del
+= Entf
+
 Open an archive (Ctrl+O)
 = Ein Archiv öffnen (Strg+O)
 

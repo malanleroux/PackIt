@@ -432,6 +432,18 @@ From a folder...
 Open
 = Apri
 
+Ctrl
+= Ctrl
+
+Shift
+= Maiusc
+
+Enter
+= Invio
+
+Del
+= Canc
+
 Open an archive (Ctrl+O)
 = Apri un archivio (Ctrl+O)
 
@@ -457,7 +469,7 @@ Delete
 = Elimina
 
 Delete the selection from the archive (Del)
-= Elimina la selezione dall'archivio (Del)
+= Elimina la selezione dall'archivio (Canc)
 
 Options
 = Opzioni

@@ -39,7 +39,7 @@ internal sealed class CompressedSource : ArchiveSource
     public override bool CanModify => _tar is not null && _unpacker.Name == "GZip" && !_file.IsSplit;
     public override bool IsCheckedAtEnd => _tar is not null;
 
-    public override void CheckEnd() => _tar?.CheckEnd();
+    public override void CheckEnd(bool isWhole) => _tar?.CheckEnd(isWhole);
 
     public override void VisitList(Func<ArchiveItem, bool> visitor)
     {

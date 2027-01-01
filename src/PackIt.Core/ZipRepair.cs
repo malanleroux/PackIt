@@ -33,7 +33,11 @@ internal static class ZipRepair
             var header = Read(zip, at, LocalSize);
             var entry = ReadHeader(zip, at, isCentral: false);
             var listed = known.GetValueOrDefault(at);
-            var saved = entry is null ? null : Check(zip, at, entry, listed, tracker);
+            // The list at the end says the same once more. Either of both can be damaged.
+            var agreed = entry is null || listed is null ? entry : entry with { Flags = listed.Flags, Method = listed.Method };
+            var saved = agreed is null ? null : Check(zip, at, agreed, listed, tracker);
+            if (saved is null && entry is not null && listed is not null && ((entry.Flags | listed.Flags) & IsEncrypted) == 0 && Check(zip, at, entry, null, tracker) is { } other) (saved, listed) = (other, null);
+            else entry = agreed;
             if (entry is null || saved is null)
             {
                 if ((listed ?? entry)?.Name is { } name && !names.Contains(name)) lost.Add(name);
@@ -44,7 +48,8 @@ internal static class ZipRepair
             }
             tracker.StartFile(entry.Name);
             var place = output.Position;
-            Copy(zip, at, saved.Length, output);
+            output.Write(listed is null ? entry.Header : MakeLocal(entry, listed));
+            Copy(zip, at + entry.Header.Length, saved.Length - entry.Header.Length, output);
             central.Write(ZipMerger.WithOffset(listed?.Header ?? MakeCentral(entry, saved), place));
             names.Add(entry.Name);
             count++;
@@ -202,7 +207,34 @@ internal static class ZipRepair
             }
             return ((uint)crc.Value, inflater.TotalIn, inflater.TotalOut);
         }
-        catch (ICSharpCode.SharpZipLib.SharpZipBaseException) { return (0, -1, 0); }
+        catch (Exception ex) when (ex is not (IOException or OperationCanceledException or UnauthorizedAccessException)) { return (0, -1, 0); } // whatever damaged data leads to
+    }
+
+    /// <summary>The header before the data, but with what the list at the end says. Programs refuse a file if the two do not agree.</summary>
+    private static byte[] MakeLocal(Entry entry, Entry listed)
+    {
+        var header = entry.Header.ToArray();
+        listed.Header.AsSpan(6, 10).CopyTo(header.AsSpan(4)); // version, flags, method, time and date
+        var large = -1;
+        for (var at = LocalSize + U16(header, 26); at + 4 <= header.Length && at + 4 + U16(header, at + 2) <= header.Length; at += 4 + U16(header, at + 2))
+            if (U16(header, at) == Zip64 && U16(header, at + 2) >= 16) large = at + 4;
+        if ((listed.Flags & SizesFollow) != 0)
+        {
+            // Zeros here, or what comes after the data.
+            for (var at = 14; at < 26; at += 4)
+                if (U32(header, at) is not (0 or uint.MaxValue) and var value && value != U32(listed.Header, at + 2)) BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(at), large < 0 || at == 14 ? 0 : uint.MaxValue);
+            return header;
+        }
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(14), listed.Crc);
+        if (entry.Packed == listed.Packed && entry.Size == listed.Size) return header;
+        if (large >= 0)
+        {
+            BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(large), listed.Size);
+            BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(large + 8), listed.Packed!.Value);
+        }
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(18), large >= 0 ? uint.MaxValue : (uint)Math.Min(listed.Packed!.Value, uint.MaxValue));
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(22), large >= 0 ? uint.MaxValue : (uint)Math.Min(listed.Size, uint.MaxValue));
+        return header;
     }
 
     /// <summary>Makes what the list at the end says about a file.</summary>

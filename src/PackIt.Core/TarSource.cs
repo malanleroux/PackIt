@@ -22,7 +22,7 @@ internal sealed class TarSource : ArchiveSource
     public override string Format => "TAR";
     public override bool CanModify => !_file.IsSplit;
     public override bool IsCheckedAtEnd => true;
-    public override void CheckEnd() => _contents.CheckEnd();
+    public override void CheckEnd(bool isWhole) => _contents.CheckEnd(isWhole);
     public override void VisitList(Func<ArchiveItem, bool> visitor) => _contents.VisitList(visitor);
     public override void Visit(Func<ArchiveItem, Func<Stream>, bool> visitor) => _contents.Visit(visitor);
 
@@ -47,19 +47,20 @@ internal sealed class TarSource : ArchiveSource
 /// <param name="isPacked">Whether it is compressed. Then there is a checksum.</param>
 internal sealed class TarContents(Func<Stream> open, string method, bool isPacked) : IDisposable
 {
-    private sealed record Link(ArchiveItem Item, string Target, string Shown);
+    private sealed record Link(ArchiveItem Item, int Number, string Target, string Shown, (int Number, long Size)? File);
 
     private Stream? _tar;
     private TarHeader.TarScanner? _scanner;
     private Exception? _damage;
-    private bool _isAtEnd;
+    private bool _isAtEnd, _hasLostName;
 
     public void Visit(Func<ArchiveItem, Func<Stream>, bool> visitor)
     {
         _tar?.Dispose();
-        (_tar, _damage, _isAtEnd) = (open(), null, false);
+        (_tar, _damage, _isAtEnd, _hasLostName) = (open(), null, false, false);
         var scanner = _scanner = new TarHeader.TarScanner(_tar);
         var files = new Dictionary<string, (int Number, long Size)>(StringComparer.Ordinal);
+        var last = new Dictionary<string, int>(StringComparer.Ordinal); // where each path is for the last time
         var links = new List<Link>();
         for (var number = 0; ; number++)
         {
@@ -69,14 +70,22 @@ internal sealed class TarContents(Func<Stream> open, string method, bool isPacke
             if (header is null) break;
             if (header.IsGlobal) continue;
             var path = SafePath.Normalize(Encoding.UTF8.GetString(header.Name));
+            _hasLostName |= header.HasLostName || (path.Length == 0 && !header.IsDirectory);
             if (path.Length == 0) continue; // such as "./", the folder that everything is in
             var item = new ArchiveItem(path, header.IsDirectory, header.Size, 0, header.Modified, false, header.IsDirectory ? "" : method, null);
-            if (header.Type is '1' or '2')
+            // A hard link can have the data with it. Then it is as good as a file.
+            if (header.Type == '2' || (header.IsHardLink && header.Stored == 0))
             {
                 var (target, shown) = (TargetOf(header, path), Encoding.UTF8.GetString(header.Link));
-                links.Add(new Link(item with { Size = 0 }, target, shown));
+                // A hard link is to the file as it was at this point, even if another one takes its place later.
+                (int, long)? file = header.IsHardLink && files.TryGetValue(target, out var there) ? there : null;
+                if (file is not null && target == path) continue; // the same file was packed twice
+                links.Add(new Link(item with { Size = 0 }, number, target, shown, file));
+                last[path] = number;
+                files.Remove(path);
                 continue;
             }
+            last[path] = number;
             // These cannot be made on Windows.
             if (header.Type is '3' or '4' or '6' || header.IsSparse) item = item with { Problem = T("PackIt cannot extract this special kind of file.") };
             else if (!header.IsDirectory) files[path] = (number, header.Size);
@@ -84,6 +93,7 @@ internal sealed class TarContents(Func<Stream> open, string method, bool isPacke
             if (_damage is not null) break;
         }
         _isAtEnd = true;
+        links.RemoveAll(l => last[l.Item.Path] > l.Number); // something else took its place
         VisitLinks(visitor, files, links);
     }
 
@@ -109,6 +119,11 @@ internal sealed class TarContents(Func<Stream> open, string method, bool isPacke
         foreach (var link in links)
         {
             // A link can point to another one, and those could go round in a circle.
+            if (link.File is { } known)
+            {
+                found.Add((link.Item with { Size = known.Size }, known.Number));
+                continue;
+            }
             var target = link.Target;
             for (var steps = 0; steps < 40 && !files.ContainsKey(target) && targets.TryGetValue(target, out var next); steps++) target = next;
             if (files.TryGetValue(target, out var file)) found.Add((link.Item with { Size = file.Size }, file.Number));
@@ -143,16 +158,18 @@ internal sealed class TarContents(Func<Stream> open, string method, bool isPacke
     }
 
     /// <summary>After a visit, throws if it did not get to a proper end.</summary>
-    public void CheckEnd()
+    /// <param name="isWhole">Whether everything was wanted. Otherwise it does not matter if other files are missing.</param>
+    public void CheckEnd(bool isWhole)
     {
         if (!_isAtEnd) return;
         if (_damage is not null) throw new ArchiveException(EndsTooEarly, _damage);
-        if (!_scanner!.HasEnd) throw new ArchiveException(HasNoEnd);
         bool isMore;
-        try { isMore = _scanner.FindNext(); } // for a compressed one this also gets to the checksum
+        try { isMore = _scanner!.FindNext(); } // for a compressed one this also gets to the checksum
         catch (Exception ex) when (IsDamage(ex) && isPacked) { throw new InvalidDataException(ex.Message, ex); }
+        if (!isWhole) return;
         // Zeros in the place of a header look like the end.
-        if (isMore) throw Damaged.Archive();
+        if (isMore || _scanner.HasPassedData || _hasLostName) throw Damaged.Archive();
+        if (!_scanner.HasEnd) throw new ArchiveException(HasNoEnd);
     }
 
     public static string EndsTooEarly => T("The archive ends too early or cannot be read any further. Files that came after that are lost, and their names are not known.");

@@ -251,6 +251,19 @@ public sealed class CommandLineOptionTests : IDisposable
     }
 
     [Fact]
+    public void Two_windows_that_open_after_an_update_do_not_lose_it()
+    {
+        for (var round = 0; round < 10; round++)
+        {
+            Option().Enable();
+            var big = new string('x', 2_000_000) + round;
+            Parallel.Invoke([.. Enumerable.Repeat(() => Option(big).Refresh(), 4)]);
+            Assert.Equal(big, File.ReadAllText(Tool));
+            Option(big).Disable();
+        }
+    }
+
+    [Fact]
     public void A_command_that_is_still_running_is_not_in_the_way()
     {
         HashSet<string> Moved() => [.. Directory.GetFiles(Path.GetTempPath(), "PackIt-old-*.exe")];
@@ -265,13 +278,19 @@ public sealed class CommandLineOptionTests : IDisposable
             Assert.Equal("tool 2", File.ReadAllText(Tool));
             Option("tool 2").Disable();
             Assert.False(Directory.Exists(Folder));
+            Assert.False(running.HasExited);
+            TempFolders.DeleteOldPrograms();
+            Assert.NotEmpty(Moved().Except(before)); // it is still running
         }
         finally
         {
-            Assert.False(running.HasExited);
             running.Kill();
             running.WaitForExit();
-            foreach (var file in Moved().Except(before)) BusyFile.DeleteTemporary(file);
         }
+        BusyFile.Retry(() =>
+        {
+            TempFolders.DeleteOldPrograms();
+            if (Moved().Except(before).Any()) throw new IOException("still in use", unchecked((int)0x80070020));
+        });
     }
 }

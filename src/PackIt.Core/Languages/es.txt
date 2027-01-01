@@ -432,6 +432,18 @@ From a folder...
 Open
 = Abrir
 
+Ctrl
+= Ctrl
+
+Shift
+= Mayús
+
+Enter
+= Intro
+
+Del
+= Supr
+
 Open an archive (Ctrl+O)
 = Abrir un archivo comprimido (Ctrl+O)
 

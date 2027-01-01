@@ -39,7 +39,7 @@ internal static class TarRepair
                 {
                     name = header.IsGlobal ? "" : SafePath.Normalize(System.Text.Encoding.UTF8.GetString(header.Name));
                     tracker.StartFile(name);
-                    output.Write(header.Blocks);
+                    output.Write(header.HasLostName ? header.With(null, null) : header.Blocks);
                     if (header.IsGlobal) continue;
                     for (var left = header.Stored; left > 0;)
                     {
@@ -48,7 +48,8 @@ internal static class TarRepair
                         left -= read;
                     }
                     output.Write(new byte[(int)(-header.Stored & (TarHeader.BlockSize - 1))]);
-                    if (!header.IsDirectory) saved++;
+                    if (header.HasLostName || (name.Length == 0 && !header.IsDirectory)) hasGap = true;
+                    if (!header.IsDirectory && name.Length > 0) saved++;
                     continue;
                 }
                 hasNoEnd = !scanner.HasEnd;
@@ -74,6 +75,7 @@ internal static class TarRepair
                     continue;
                 }
                 if (wasDamaged) isCut = true;
+                else if (scanner.HasPassedData) hasGap = true;
             }
             catch (Exception ex) when (ex is ArchiveException or InvalidDataException)
             {

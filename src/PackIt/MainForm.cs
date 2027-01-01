@@ -49,6 +49,7 @@ internal sealed class MainForm : Form
     private bool _sortDescending;
     private bool _updatePending, _isRenaming, _isDraggingOut;
     private string? _previewed;
+    private bool _isChanging;
     private readonly bool _isDark = Settings.IsDark;
     private readonly string _language = Texts.Language;
     private (Rectangle Bounds, FormWindowState State) _placement;
@@ -78,7 +79,7 @@ internal sealed class MainForm : Form
         _add = new ToolStripDropDownButton(T("Add"), ShellIcons.Glyph('\uE8F4', Color.SeaGreen, iconSize),
             new ToolStripMenuItem(T("Files..."), null, (_, _) => Guard(() => PickFiles(AddToZip))),
             new ToolStripMenuItem(T("A folder..."), null, (_, _) => Guard(() => PickFolder(AddToZip))),
-            new ToolStripMenuItem(T("An empty folder..."), null, (_, _) => Guard(MakeFolder)) { ShortcutKeyDisplayString = "Ctrl+Shift+N" });
+            new ToolStripMenuItem(T("An empty folder..."), null, (_, _) => Guard(MakeFolder)) { ShortcutKeyDisplayString = $"{T("Ctrl")}+{T("Shift")}+N" });
         _test = Tool(T("Test"), '\uE73E', Color.Teal, T("Check the archive for damage"), TestArchive);
         _delete = Tool(T("Delete"), '\uE74D', Color.Firebrick, T("Delete the selection from the archive (Del)"), DeleteSelected);
         var options = Tool(T("Options"), '\uE713', Color.DimGray, T("Add PackIt to File Explorer, change its colours, or look for updates"), ShowOptions);
@@ -241,20 +242,20 @@ internal sealed class MainForm : Form
         var rows = SelectedRows();
         if (rows is [var only])
         {
-            Add(T("Open"), ActivateItem, "Enter");
+            Add(T("Open"), ActivateItem, T("Enter"));
             if (_found.Length > 0) Add(T("Show in its folder"), () => ShowInFolder(only), "");
         }
-        Add(rows.Count > 0 ? T("Extract...") : T("Extract everything..."), Extract, "Ctrl+E");
-        if (rows.Count > 0) Add(T("Copy"), CopySelected, "Ctrl+C");
+        Add(rows.Count > 0 ? T("Extract...") : T("Extract everything..."), Extract, T("Ctrl") + "+E");
+        if (rows.Count > 0) Add(T("Copy"), CopySelected, T("Ctrl") + "+C");
         if (!CanChange) return true;
         _menu.Items.Add(new ToolStripSeparator());
         if (rows.Count == 0)
         {
-            Add(T("New folder..."), MakeFolder, "Ctrl+Shift+N");
-            if (ClipboardFiles.Any) Add(T("Paste"), Paste, "Ctrl+V");
+            Add(T("New folder..."), MakeFolder, $"{T("Ctrl")}+{T("Shift")}+N");
+            if (ClipboardFiles.Any) Add(T("Paste"), Paste, T("Ctrl") + "+V");
         }
         if (rows.Count == 1) Add(T("Rename"), StartRenaming, "F2");
-        if (rows.Count > 0) Add(T("Delete"), DeleteSelected, "Del");
+        if (rows.Count > 0) Add(T("Delete"), DeleteSelected, T("Del"));
         return true;
 
         void Add(string text, Action action, string key) => _menu.Items.Add(new ToolStripMenuItem(text, null, (_, _) => Guard(action)) { ShortcutKeyDisplayString = key });
@@ -460,7 +461,7 @@ internal sealed class MainForm : Form
 
     private void ShowPreview()
     {
-        if (!_showPreview.Checked || _listing is null) return;
+        if (!_showPreview.Checked || _listing is null || _isChanging) return;
         var (row, archive, password) = (_list.SelectedIndices.Count == 1 && SelectedRows() is [{ IsFolder: false } only] ? only : null, _archive!, _password);
         if (row?.Path == _previewed && row is not null) return;
         _previewed = row?.Path;
@@ -663,7 +664,8 @@ internal sealed class MainForm : Form
     /// <summary>Changes the archive, and asks for its password if that takes one. Returns false if the user gave up.</summary>
     private bool Change(string title, Action<string?, IProgress<ProgressInfo>, CancellationToken> work)
     {
-        // While the preview reads the archive, it cannot be replaced.
+        // While the preview reads the archive, it cannot be replaced. Selecting another file meanwhile does not start it again.
+        _isChanging = true;
         var reading = _preview.Stop();
         var isDone = false;
         try
@@ -676,6 +678,7 @@ internal sealed class MainForm : Form
         }
         finally
         {
+            _isChanging = false;
             if (!isDone)
             {
                 _previewed = null;

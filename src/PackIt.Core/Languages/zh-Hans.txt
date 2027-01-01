@@ -432,6 +432,18 @@ From a folder...
 Open
 = 打开
 
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
+
 Open an archive (Ctrl+O)
 = 打开压缩包 (Ctrl+O)
 

@@ -21,17 +21,23 @@ internal static class SplitZip
         return endAt >= LocatorSize && Read(zip, endAt - LocatorSize, endAt) is var locator && U32(locator, 0) == LocatorSignature ? U32(locator, 16) : U16(tail, end + 4) + 1;
     }
 
-    /// <summary>Some programs put more than 65,535 files in a zip, although it then needs a second record to tell how many. Without that, the number starts again at zero.</summary>
+    /// <summary>
+    /// Some programs put more than 65,535 files in a zip, although it then needs a second record to tell how many. Without that, the number
+    /// starts again at zero. With exactly as many, the number looks as if there is a second record.
+    /// </summary>
     public static bool HasMoreThanItSays(string path)
     {
         const int most = ushort.MaxValue;
-        if (!File.Exists(path) || new FileInfo(path).Length < (most + 1L) * (HeaderSize + 1)) return false;
+        if (!File.Exists(path) || new FileInfo(path).Length < most * (HeaderSize + 1L)) return false;
         using var zip = new JoinedStream([path], [], default);
         if (!Read(zip, 0, 2).AsSpan().SequenceEqual("PK"u8)) return false;
         var tail = Read(zip, zip.Length - EndSize - most, zip.Length);
-        if (FindEnd(tail) is not (>= 0 and var end) || U16(tail, end + 4) != 0 || U16(tail, end + 10) == most) return false;
+        if (FindEnd(tail) is not (>= 0 and var end) || U16(tail, end + 4) != 0) return false;
+        var endAt = zip.Length - tail.Length + end;
+        var isFull = U16(tail, end + 10) == most;
+        if (isFull && U32(Read(zip, endAt - LocatorSize, endAt), 0) == LocatorSignature) return false;
         long size = U32(tail, end + 12), start = U32(tail, end + 16);
-        if (size <= (most + 1L) * HeaderSize || size > int.MaxValue || start + size > zip.Length) return false;
+        if (size <= (long)most * HeaderSize || size > int.MaxValue || start + size > zip.Length) return false;
         var directory = Read(zip, start, start + size);
         var at = 0;
         for (var i = 0; i < U16(tail, end + 10); i++)
@@ -39,7 +45,7 @@ internal static class SplitZip
             if (at + HeaderSize > directory.Length || U32(directory, at) != HeaderSignature) return false;
             at += HeaderSize + U16(directory, at + 28) + U16(directory, at + 30) + U16(directory, at + 32);
         }
-        return at + HeaderSize <= directory.Length && U32(directory, at) == HeaderSignature;
+        return (isFull && at == directory.Length) || at + HeaderSize <= directory.Length && U32(directory, at) == HeaderSignature;
     }
 
     private static int FindEnd(byte[] tail)

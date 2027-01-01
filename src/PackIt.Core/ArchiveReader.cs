@@ -1,3 +1,4 @@
+using System.Buffers;
 using ICSharpCode.SharpZipLib.Checksum;
 
 namespace PackIt.Core;
@@ -192,7 +193,7 @@ public static class ArchiveReader
         try
         {
             // What comes after the last item that is wanted is only worth reading if it can show damage.
-            if (left > 0) Guard(source, password, () => source.Visit((item, open) => { Handle(item, open); return left > 0 || source.IsCheckedAtEnd; }), token);
+            if (left > 0 || (selection is null && source.IsCheckedAtEnd)) Guard(source, password, () => source.Visit((item, open) => { Handle(item, open); return left > 0 || source.IsCheckedAtEnd; }), token);
         }
         catch (ArchivePasswordException ex) when (passwordIsRight)
         {
@@ -200,7 +201,7 @@ public static class ArchiveReader
         }
         try
         {
-            source.CheckEnd();
+            source.CheckEnd(isWhole: selection is null || left > 0);
         }
         catch (InvalidDataException)
         {
@@ -266,9 +267,10 @@ public static class ArchiveReader
     private static void CopyVerified(ArchiveItem item, Func<Stream> open, Stream output, ProgressTracker tracker)
     {
         var crc = new Crc32();
-        var buffer = new byte[128 * 1024];
-        using (var input = open())
+        var buffer = ArrayPool<byte>.Shared.Rent(128 * 1024); // a new one for each of many small files takes longer than the files
+        try
         {
+            using var input = open();
             int read;
             while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
             {
@@ -277,6 +279,7 @@ public static class ArchiveReader
                 tracker.Add(read);
             }
         }
+        finally { ArrayPool<byte>.Shared.Return(buffer); }
         if (item.Crc is { } expected && (uint)crc.Value != expected)
         {
             throw item.IsEncrypted

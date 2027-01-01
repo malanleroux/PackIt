@@ -432,6 +432,18 @@ From a folder...
 Open
 = Ouvrir
 
+Ctrl
+= Ctrl
+
+Shift
+= Maj
+
+Enter
+= Entrée
+
+Del
+= Suppr
+
 Open an archive (Ctrl+O)
 = Ouvrir une archive (Ctrl+O)
 

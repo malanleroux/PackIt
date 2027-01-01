@@ -201,23 +201,83 @@ public sealed class EditTests : ArchiveTests
     [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern bool CreateHardLink(string link, string file, nint reserved);
 
-    [Fact]
-    public void A_zip_with_more_files_than_it_can_count()
+    [Theory]
+    [InlineData("a.zip", false), InlineData("a.zip", true), InlineData("a.tar.gz", false), InlineData("a.tar.gz", true)]
+    public void A_file_and_a_folder_that_differ_only_in_capitals_stay(string name, bool hasFolderEntry)
     {
-        const int files = 70_000;
+        Directory.CreateDirectory(At("in/build"));
+        File.WriteAllText(At("in/build/out.txt"), "2");
+        // On Windows such a pair cannot be made as files.
+        (string Path, string Text)[] entries = [("BUILD", "1"), .. hasFolderEntry ? [("build/", "")] : Array.Empty<(string, string)>(), ("build/out.txt", "2")];
+        if (name == "a.zip")
+        {
+            using var zip = new System.IO.Compression.ZipArchive(File.Create(At(name)), System.IO.Compression.ZipArchiveMode.Create);
+            foreach (var (path, text) in entries) using (var entry = zip.CreateEntry(path).Open()) entry.Write(Encoding.UTF8.GetBytes(text));
+        }
+        else
+        {
+            using var tar = new System.Formats.Tar.TarWriter(new System.IO.Compression.GZipStream(File.Create(At(name)), System.IO.Compression.CompressionLevel.Fastest));
+            foreach (var (path, text) in entries)
+                tar.WriteEntry(path.EndsWith('/') ? new System.Formats.Tar.PaxTarEntry(System.Formats.Tar.TarEntryType.Directory, path)
+                    : new System.Formats.Tar.PaxTarEntry(System.Formats.Tar.TarEntryType.RegularFile, path) { DataStream = new MemoryStream(Encoding.UTF8.GetBytes(text)) });
+        }
+        void Check(string[] expected, string contents)
+        {
+            Assert.Equal(expected, ArchiveReader.List(At(name)).Items.Where(i => !i.IsDirectory).Select(i => i.Path).Order(StringComparer.Ordinal));
+            Assert.Equal(contents, Encoding.UTF8.GetString(ArchiveReader.ReadStart(At(name), "BUILD", 99)));
+        }
+        Check(["BUILD", "build/out.txt"], "1");
+        File.WriteAllText(At("in/n.txt"), "3");
+        ZipBuilder.Add(At(name), [At("in/n.txt")], "build");
+        ZipBuilder.Add(At(name), [At("in/build")]);
+        Check(["BUILD", "build/n.txt", "build/out.txt"], "1");
+        Directory.CreateDirectory(At("other"));
+        File.WriteAllText(At("other/BUILD"), "new");
+        ZipBuilder.Add(At(name), [At("other/BUILD")]);
+        Check(["BUILD", "build/n.txt", "build/out.txt"], "new");
+        // PackIt does not make such a pair itself.
+        ZipBuilder.Delete(At(name), ["BUILD"]);
+        Assert.Throws<ArchiveException>(() => ZipBuilder.Add(At(name), [At("other/BUILD")]));
+    }
+
+    [Theory]
+    [InlineData("a.zip"), InlineData("a.tar.gz"), InlineData("a.7z")]
+    public void A_folder_from_Linux_can_be_added_again(string name)
+    {
+        var folder = Directory.CreateDirectory(At("cs")).FullName;
+        using (var tool = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("fsutil.exe", ["file", "setCaseSensitiveInfo", folder, "enable"]) { CreateNoWindow = true, RedirectStandardOutput = true })!) tool.WaitForExit();
+        File.WriteAllText(Path.Combine(folder, "Makefile"), "a");
+        File.WriteAllText(Path.Combine(folder, "makefile"), "b");
+        if (Directory.GetFiles(folder).Length < 2) return; // Windows cannot do it here
+        ZipBuilder.Create(At(name), [folder]);
+        for (var i = 0; i < 3; i++)
+        {
+            File.WriteAllText(Path.Combine(folder, "makefile"), $"new {i}");
+            ZipBuilder.Add(At(name), [folder]);
+            Assert.Equal(["cs/Makefile", "cs/makefile"], ArchiveReader.List(At(name)).Items.Where(f => !f.IsDirectory).Select(f => f.Path).Order(StringComparer.Ordinal));
+            Assert.Equal($"new {i}", Encoding.UTF8.GetString(ArchiveReader.ReadStart(At(name), "cs/makefile", 99)));
+        }
+    }
+
+    [Theory]
+    [InlineData(65_534), InlineData(65_535), InlineData(65_536), InlineData(70_000), InlineData(131_071)]
+    public void A_zip_with_more_files_than_it_can_count(int files)
+    {
         using (var zip = new System.IO.Compression.ZipArchive(File.Create(At("a.zip")), System.IO.Compression.ZipArchiveMode.Create))
             for (var i = 0; i < files; i++) zip.CreateEntry($"{i}.txt", System.IO.Compression.CompressionLevel.NoCompression);
         // Take away the second record, as if an old program had made it. The number in the other one starts again at zero.
         var bytes = File.ReadAllBytes(At("a.zip"));
         var (end64, end) = (bytes.AsSpan().LastIndexOf("PK\x6\x6"u8), bytes.Length - 22);
+        if (end64 < 0) end64 = end;
+        if (files < 131_071) Assert.Equal(files, ArchiveReader.List(At("a.zip")).Items.Count); // as it should be
         BitConverter.GetBytes((ushort)(files % 65536)).CopyTo(bytes, end + 8);
         BitConverter.GetBytes((ushort)(files % 65536)).CopyTo(bytes, end + 10);
         File.WriteAllBytes(At("a.zip"), [.. bytes[..end64], .. bytes[end..]]);
 
         var listing = ArchiveReader.List(At("a.zip"));
         Assert.Equal(files, listing.Items.Count);
-        Assert.False(listing.CanModify); // the rest would be lost
-        Assert.Throws<ArchiveException>(() => ZipBuilder.Delete(At("a.zip"), ["1.txt"]));
+        Assert.Equal(files < 65_535, listing.CanModify);
+        if (files >= 65_535) Assert.Throws<ArchiveException>(() => ZipBuilder.Delete(At("a.zip"), ["1.txt"]));
     }
 
     [Fact]

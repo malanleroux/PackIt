@@ -137,7 +137,7 @@ internal sealed class RightClickMenu(RegistryKey classes, string folder, byte[] 
             {
                 // In use by Explorer. Refresh tries again.
                 if (!moveIfInUse) continue;
-                try { File.Move(file, Path.Combine(Path.GetTempPath(), $"PackIt-old-{Guid.NewGuid():N}.dll")); }
+                try { File.Move(file, TempFolders.ForOldProgram(".dll")); }
                 catch (Exception again) when (again is IOException or UnauthorizedAccessException) { }
             }
         }

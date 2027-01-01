@@ -432,6 +432,18 @@ From a folder...
 Open
 = 開く
 
+Ctrl
+= Ctrl
+
+Shift
+= Shift
+
+Enter
+= Enter
+
+Del
+= Del
+
 Open an archive (Ctrl+O)
 = アーカイブを開く (Ctrl+O)
 

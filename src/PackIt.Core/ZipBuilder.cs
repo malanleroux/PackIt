@@ -46,10 +46,13 @@ public static class ZipBuilder
         var inputs = Collect(sources, zipPath, PrefixFor(folder), token);
         var items = ArchiveReader.List(zipPath, password, token).Items;
         ThrowIfInTheWay(items, inputs);
-        var there = items.Select(i => i.Path).ToHashSet(StringComparer.Ordinal);
-        var added = inputs.Select(i => i.EntryName.TrimEnd('/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // An archive from Linux can hold both "Makefile" and "makefile". Then only the one with exactly the same name is replaced.
-        Edit(zipPath, new Changes(path => added.TryGetValue(path, out var name) && (name == path || !there.Contains(name)) ? null : path, inputs), options, password, progress, token);
+        // An archive from Linux can hold both "Makefile" and "makefile". Then only the one with exactly the same name is replaced. A folder
+        // has a slash at its end here, so it never takes the place of a file.
+        var there = items.Select(EntryName).ToHashSet(StringComparer.Ordinal);
+        var added = inputs.Select(i => i.EntryName).ToHashSet(StringComparer.Ordinal);
+        var others = added.Where(a => !there.Contains(a)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var replaced = items.Where(i => EntryName(i) is var name && (added.Contains(name) || others.Contains(name))).Select(i => i.Path).ToHashSet(StringComparer.Ordinal);
+        Edit(zipPath, new Changes(path => replaced.Contains(path) ? null : path, inputs), options, password, progress, token);
         return new OperationResult(inputs.Count(i => !i.IsDirectory), 0, []);
     }
 
@@ -66,7 +69,8 @@ public static class ZipBuilder
             if (!ArchiveReader.IsSelected(path, selection)) return path;
             count++;
             return null;
-        }, []), null, password, progress, token, () => count > 0 || paths.Count == 0 ? null : ArchiveReader.NotThere(paths.First()));
+        }, []) { GoesWithFolder = path => path.LastIndexOf('/') is > 0 and var slash && ArchiveReader.IsSelected(path[..slash], selection) },
+            null, password, progress, token, () => count > 0 || paths.Count == 0 ? null : ArchiveReader.NotThere(paths.First()));
         return new OperationResult(count, 0, []);
     }
 
@@ -121,14 +125,22 @@ public static class ZipBuilder
         }
     }
 
-    /// <summary>A file and a folder cannot have the same name after extracting.</summary>
+    private static string EntryName(ArchiveItem item) => item.IsDirectory ? item.Path + "/" : item.Path;
+
+    /// <summary>A file and a folder cannot have the same name after extracting. An archive from Linux can have such a pair already, such as BUILD and build.</summary>
     private static void ThrowIfInTheWay(IReadOnlyList<ArchiveItem> items, List<InputFile> inputs)
     {
         var (folders, newFolders) = (new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-        foreach (var item in items) AddFolders(folders, item.IsDirectory ? item.Path + "/" : item.Path);
+        var (files, exactFolders) = (items.Where(i => !i.IsDirectory).Select(i => i.Path).ToHashSet(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal));
+        foreach (var item in items)
+        {
+            AddFolders(folders, EntryName(item));
+            AddFolders(exactFolders, EntryName(item));
+        }
         foreach (var input in inputs) AddFolders(newFolders, input.EntryName);
+        newFolders.ExceptWith(newFolders.Where(exactFolders.Contains).ToList());
         if (items.FirstOrDefault(i => !i.IsDirectory && newFolders.Contains(i.Path)) is { } file) throw new ArchiveException(T($"{file.Path} is a file, not a folder."));
-        if (inputs.FirstOrDefault(i => !i.IsDirectory && folders.Contains(i.EntryName)) is { } input2) throw NameIsTaken(input2.EntryName);
+        if (inputs.FirstOrDefault(i => !i.IsDirectory && folders.Contains(i.EntryName) && !files.Contains(i.EntryName)) is { } input2) throw NameIsTaken(input2.EntryName);
 
         static void AddFolders(HashSet<string> all, string path)
         {
