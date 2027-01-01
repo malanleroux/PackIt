@@ -15,7 +15,7 @@ public static class ArchiveReader
         {
             token.ThrowIfCancellationRequested();
             items.Add(item);
-        });
+        }, token);
         token.ThrowIfCancellationRequested();
         return new ArchiveListing(source.Format, source.CanModify, items);
     }
@@ -142,7 +142,7 @@ public static class ArchiveReader
         using var source = ArchiveSource.Open(archivePath, password, token);
         try
         {
-            VisitAll(source, password, Handle);
+            VisitAll(source, password, Handle, token);
         }
         catch (ArchivePasswordException ex) when (passwordIsRight)
         {
@@ -170,6 +170,7 @@ public static class ArchiveReader
             }
             catch (Exception ex) when (ex is not OperationCanceledException && ex.HResult != DiskFull)
             {
+                token.ThrowIfCancellationRequested(); // the library may report a cancel as damaged data
                 var translated = ArchiveSource.Translate(ex, item.IsEncrypted, password);
                 // A wrong password affects everything, so stop. Other failures only cost that one file.
                 if (translated is ArchivePasswordException)
@@ -182,11 +183,15 @@ public static class ArchiveReader
         }
     }
 
-    private static void VisitAll(ArchiveSource source, string? password, Action<ArchiveItem, Func<Stream>> visitor)
+    private static void VisitAll(ArchiveSource source, string? password, Action<ArchiveItem, Func<Stream>> visitor, CancellationToken token)
     {
         try
         {
             source.Visit(visitor);
+        }
+        catch (Exception) when (token.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(token); // the library may report a cancel as damaged data
         }
         catch (Exception ex) when (ex is not (IOException or OperationCanceledException or ArchiveException))
         {

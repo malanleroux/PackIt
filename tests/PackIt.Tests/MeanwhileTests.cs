@@ -133,10 +133,46 @@ public sealed class MeanwhileTests : ArchiveTests
         BigFile("big.bin", parts: 1);
         SevenZipOk("a", "a.tar", "big.bin");
         SevenZipOk("a", name, "a.tar", "-mx=1");
-        using var cancel = new CancellationTokenSource();
-        cancel.CancelAfter(15);
-        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveReader.List(At(name), null, cancel.Token));
+        // With a damaged end, reading everything gives an error. So only stopping before the end counts as cancelled.
+        using (var file = File.OpenWrite(At(name)))
+        {
+            file.Position = file.Length - 1_000_000;
+            file.Write(Enumerable.Repeat((byte)0xFF, 1_000_000).ToArray());
+        }
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Throws<ArchiveException>(() => ArchiveReader.List(At(name)));
+        var everything = watch.Elapsed;
+        // On a busy computer the cancel can come too late, which says nothing about PackIt.
+        for (var attempt = 1; !StopsWhenCancelled(); attempt++) Assert.True(attempt < 10, "Cancelling did not stop it, or was reported as an error.");
         File.Delete(At(name)); // not left open
+
+        bool StopsWhenCancelled()
+        {
+            using var cancel = new CancellationTokenSource();
+            // Not a timer, because that has to wait for the other tests.
+            var user = new Thread(() => { Thread.Sleep(everything / 4); cancel.Cancel(); }) { Priority = ThreadPriority.Highest };
+            watch.Restart();
+            user.Start();
+            try { ArchiveReader.List(At(name), null, cancel.Token); }
+            catch (OperationCanceledException) { return true; }
+            catch (ArchiveException) when (!cancel.IsCancellationRequested) { everything = watch.Elapsed; }
+            catch (ArchiveException) { /* reported as an error */ }
+            finally { user.Join(); }
+            return false;
+        }
+    }
+
+    [SevenZipFact]
+    public void Cancelling_while_extracting_is_only_a_cancel()
+    {
+        // Inside a .bz2 file, the library reports a cancel as damaged data.
+        BigFile("big.bin", parts: 1);
+        SevenZipOk("a", "a.tar", "big.bin");
+        SevenZipOk("a", "a.tar.bz2", "a.tar", "-mx=1");
+        using var cancel = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            ArchiveReader.Extract(At("a.tar.bz2"), At("out"), progress: new OnReport(cancel.Cancel), token: cancel.Token));
+        Assert.Empty(Directory.GetFiles(At("out")));
     }
 
     [Theory]
