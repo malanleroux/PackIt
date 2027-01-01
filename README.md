@@ -13,7 +13,7 @@ components that are free to use, also commercially. `THIRD-PARTY-NOTICES.md` lis
 
 Run `PackIt-Setup.exe`. It installs PackIt for your own Windows account and needs no administrator rights.
 
-- **Update:** close PackIt and run a newer setup file. Your options stay as they are.
+- **Update:** PackIt tells you when there is a new version. Close PackIt and run the newer setup file. Your options stay as they are.
 - **Uninstall:** in Windows, go to **Settings > Apps > Installed apps**. This also removes PackIt from File Explorer. Your
   archives stay.
 
@@ -44,7 +44,7 @@ To open other archives by double-clicking them, right-click one in File Explorer
 and pick `PackIt.exe`.
 
 **Options**, at the top right, opens a window with these settings. They apply only to your own Windows account. Everything starts
-switched off, except that dark mode starts as System value.
+switched off, except that dark mode starts as System value, and that PackIt tells you about new versions.
 
 - **Show PackIt in the right-click menu** adds a PackIt submenu to File Explorer. It opens, extracts and tests archives, and
   adds files and folders to a `.packit` or `.zip` file. On a single shortcut, it works with the file or folder that the
@@ -53,6 +53,7 @@ switched off, except that dark mode starts as System value.
   extracts the archives you dragged straight into that folder, and asks first if a file already exists.
 - **Show PackIt in the "Send to" menu** opens the archive you send to PackIt, and compresses anything else.
 - **Open .packit files with PackIt** lets you double-click them, and gives them PackIt's icon.
+- **Tell me when there is a new version** shows a link at the bottom of the window. **Check now** looks right away.
 - **Dark mode** is On, Off or System value, which follows the dark mode setting of Windows.
 
 On Windows 11, the right-click menu and "Send to" are under **Show more options**. Hold down Shift while you right-click to
@@ -61,6 +62,27 @@ go straight there.
 If you use `PackIt.exe` without installing it, open it once after you move it, so that Windows finds it again. Before you
 delete it, switch off everything except dark mode.
 
+## Privacy
+
+PackIt collects nothing and has no accounts, advertisements or usage statistics. It uses the internet for one thing: once a day, when
+you open its window, it asks GitHub for the newest version number. That question holds nothing about you, your files or the
+version you have. As with any website, GitHub sees your IP address;
+[GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to that.
+
+PackIt never downloads or installs anything by itself. To stop the question altogether, switch off **Tell me when there is a new
+version** in the setup or in **Options**.
+
+## Code signing policy
+
+Releases are not signed yet. `docs/RELEASING.md` describes how that will work.
+
+- **Author, reviewer and approver of releases:** [malanleroux](https://github.com/malanleroux)
+- **Where releases come from:** from version 1.1.0 on, GitHub builds them from the source in this repository.
+
+To check that a file really comes from here, use the [GitHub CLI](https://cli.github.com):
+
+    gh attestation verify PackIt-Setup.exe --repo malanleroux/PackIt
+
 ## Build
 
     dotnet test
@@ -68,7 +90,7 @@ delete it, switch off everything except dark mode.
 
 This needs the .NET 10 SDK, and Visual Studio with **Desktop development with C++** for the right-click menu.
 `publish/PackIt.exe` runs on 64-bit Windows with nothing else installed. `publish/PackIt-Setup.exe` is the same program,
-which installs itself when "setup" is in its name. For a new release, first raise `Version` in `src/PackIt/PackIt.csproj`.
+which installs itself when "setup" is in its name. `docs/RELEASING.md` explains how to make a release.
 Keep `THIRD-PARTY-NOTICES.md` with `PackIt.exe` if you pass it on; the setup file contains it.
 
 ## Limits
