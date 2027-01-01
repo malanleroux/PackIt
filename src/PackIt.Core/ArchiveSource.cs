@@ -41,6 +41,10 @@ internal abstract class ArchiveSource : IDisposable
             }
             return new GenericSource(path, password, token);
         }
+        catch (Exception) when (token.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(token); // the library may report a cancel as damaged data
+        }
         catch (Exception ex) when (ex is not (IOException or UnauthorizedAccessException or OperationCanceledException))
         {
             throw Translate(ex, encrypted: false, password);

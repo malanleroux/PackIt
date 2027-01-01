@@ -1,8 +1,10 @@
 using System.Net;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 
 namespace PackIt.Tests;
 
+[SupportedOSPlatform("windows")]
 public sealed class UpdateCheckTests : IDisposable
 {
     private sealed class Network(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
