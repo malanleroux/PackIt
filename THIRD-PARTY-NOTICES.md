@@ -11,7 +11,8 @@ copyright and licence text accompany copies of the software.
 PackIt also contains the LZMA encoder of the LZMA SDK 26.00 by Igor Pavlov, with small changes. It is in the public domain:
 https://www.7-zip.org/sdk.html
 
-The right-click menu is built with Visual Studio, which adds a small part of the Microsoft C++ runtime library to it.
+The right-click menu, the command line and the files that unpack themselves are built with Visual Studio, which adds a small part of
+the Microsoft C++ runtime library to them. Files that unpack themselves also contain the .NET runtime, SharpZipLib and SharpCompress.
 
 ## MIT License
 

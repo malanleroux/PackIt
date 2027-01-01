@@ -16,14 +16,7 @@ public sealed class SendToMenuTests : IDisposable
         File.WriteAllText(Path.Combine(_menuFolder, "Someone else.lnk"), "not ours");
     }
 
-    public void Dispose()
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try { Directory.Delete(_root, true); return; }
-            catch (IOException) when (attempt < 50) { Thread.Sleep(100); } // a virus scanner may still be looking at a file
-        }
-    }
+    public void Dispose() => Others.DeleteFolder(_root);
 
     private string[] Entries => Directory.GetFiles(_menuFolder).Select(f => Path.GetFileName(f)!).Order().ToArray();
 
@@ -123,9 +116,9 @@ public sealed class SendToMenuTests : IDisposable
     {
         var menu = new SendToMenu(_menuFolder, MakeExe("app"));
         menu.Enable();
-        HoldShortcutFor(milliseconds: 400);
+        Others.Hold(Path.Combine(_menuFolder, "PackIt.lnk"), 400);
         menu.Enable();
-        HoldShortcutFor(milliseconds: 400);
+        Others.Hold(Path.Combine(_menuFolder, "PackIt.lnk"), 400);
         menu.Disable();
         Assert.Equal(["Someone else.lnk"], Entries);
     });
@@ -142,13 +135,6 @@ public sealed class SendToMenuTests : IDisposable
         }
         Assert.True(menu.IsEnabled);
     });
-
-    /// <summary>Opens the shortcut the way a scanner does: others may read it, but not change or delete it.</summary>
-    private void HoldShortcutFor(int milliseconds)
-    {
-        var file = File.Open(Path.Combine(_menuFolder, "PackIt.lnk"), FileMode.Open, FileAccess.Read, FileShare.Read);
-        _ = Task.Delay(milliseconds).ContinueWith(_ => file.Dispose(), TaskScheduler.Default);
-    }
 
     [Fact]
     public void Starting_the_app_never_turns_it_on() => OnUiThread(() =>

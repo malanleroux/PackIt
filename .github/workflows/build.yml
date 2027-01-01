@@ -32,15 +32,36 @@ jobs:
         run: dotnet test tests/PackIt.Tests -c Release
       - name: Build
         run: dotnet publish src/PackIt -c Release -o publish
+      - name: Build for ARM PCs
+        shell: pwsh
+        run: |
+          dotnet publish src/PackIt -c Release -r win-arm64 -o publish-arm64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item publish-arm64/PackIt.exe publish/PackIt-arm64.exe
       - uses: actions/upload-artifact@v7
         with:
           name: unsigned
-          path: publish/PackIt.exe
+          path: |
+            publish/PackIt.exe
+            publish/PackIt-arm64.exe
           if-no-files-found: error
+
+  arm:
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Test on an ARM PC
+        run: dotnet test tests/PackIt.Tests -c Release
 
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, arm]
     runs-on: windows-latest
     # Someone has to approve each signature at SignPath, so this may wait a while.
     timeout-minutes: 350
@@ -64,7 +85,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: to-sign
-          path: files/PackIt.exe
+          path: files/*.exe
       - name: Sign
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@v3
@@ -81,14 +102,17 @@ jobs:
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
         shell: pwsh
         run: |
-          $signature = Get-AuthenticodeSignature files/PackIt.exe
-          $signature | Format-List
-          if ($signature.Status -ne 'Valid') { throw 'PackIt.exe has no valid signature.' }
+          foreach ($file in 'files/PackIt.exe', 'files/PackIt-arm64.exe') {
+            $signature = Get-AuthenticodeSignature $file
+            $signature | Format-List
+            if ($signature.Status -ne 'Valid') { throw "$file has no valid signature." }
+          }
       - name: Collect the files of the release
         shell: pwsh
         run: |
-          # The setup file is the same program under another name, so it has the same signature.
+          # The setup files are the same programs under another name, so they have the same signature.
           Copy-Item files/PackIt.exe files/PackIt-Setup.exe
+          Copy-Item files/PackIt-arm64.exe files/PackIt-Setup-arm64.exe
           Copy-Item THIRD-PARTY-NOTICES.md files
       - name: Record that these files were built here, from this source
         uses: actions/attest@v4
@@ -99,5 +123,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME files/PackIt.exe files/PackIt-Setup.exe files/THIRD-PARTY-NOTICES.md --repo $env:GITHUB_REPOSITORY --draft --verify-tag --generate-notes --title "PackIt $($env:GITHUB_REF_NAME.TrimStart('v'))"
+          gh release create $env:GITHUB_REF_NAME files/PackIt.exe files/PackIt-Setup.exe files/PackIt-arm64.exe files/PackIt-Setup-arm64.exe files/THIRD-PARTY-NOTICES.md --repo $env:GITHUB_REPOSITORY --draft --verify-tag --generate-notes --title "PackIt $($env:GITHUB_REF_NAME.TrimStart('v'))"
           if ($LASTEXITCODE) { throw 'The release was not made.' }

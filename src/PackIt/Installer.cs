@@ -6,7 +6,7 @@ using PackIt.Core;
 
 namespace PackIt;
 
-/// <summary>Something in File Explorer that starts PackIt.exe and that the user can switch on and off.</summary>
+/// <summary>Something in Windows that starts PackIt.exe and that the user can switch on and off.</summary>
 internal interface IExplorerOption
 {
     bool IsEnabled { get; }
@@ -37,7 +37,7 @@ internal sealed class Installer(RegistryKey apps, string startMenu, string deskt
         Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
         Environment.GetFolderPath(Environment.SpecialFolder.Programs, Environment.SpecialFolderOption.Create),
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-        exe => [RightClickMenu.ForThisUser(false, exe), RightClickMenu.ForThisUser(true, exe), SendToMenu.ForThisUser(exe), FileType.ForThisUser(exe)]);
+        exe => [RightClickMenu.ForThisUser(false, exe), RightClickMenu.ForThisUser(true, exe), SendToMenu.ForThisUser(exe), FileType.ForThisUser(exe), CommandLine.ForThisUser(exe)]);
 
     public static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "PackIt");
 
@@ -57,7 +57,7 @@ internal sealed class Installer(RegistryKey apps, string startMenu, string deskt
     public void Install(string setup, string folder, bool onDesktop, string notices, string version)
     {
         var program = Path.Combine(folder, ProgramName);
-        if (string.Equals(setup, program, StringComparison.OrdinalIgnoreCase)) throw new IOException("Choose another folder than the one that the setup is in.");
+        if (string.Equals(setup, program, StringComparison.OrdinalIgnoreCase)) throw new IOException(T("Choose another folder than the one that the setup is in."));
         ThrowIfOpen(program);
         Directory.CreateDirectory(folder);
 
@@ -76,8 +76,8 @@ internal sealed class Installer(RegistryKey apps, string startMenu, string deskt
         }
         File.WriteAllText(Path.Combine(folder, NoticesName), notices);
 
-        Shortcut.Save(_startShortcut, program, "", "Pack and unpack files");
-        if (onDesktop) Shortcut.Save(_desktopShortcut, program, "", "Pack and unpack files");
+        Shortcut.Save(_startShortcut, program, "", T("Pack and unpack files"));
+        if (onDesktop) Shortcut.Save(_desktopShortcut, program, "", T("Pack and unpack files"));
         else DeleteOurs(_desktopShortcut, program);
 
         // What is on already, perhaps for a copy that was used before, goes on with the installed program.
@@ -101,7 +101,7 @@ internal sealed class Installer(RegistryKey apps, string startMenu, string deskt
     /// </summary>
     public string Uninstall()
     {
-        var folder = InstalledFolder ?? throw new IOException("PackIt is not installed.");
+        var folder = InstalledFolder ?? throw new IOException(T("PackIt is not installed."));
         var program = Path.Combine(folder, ProgramName);
         ThrowIfOpen(program);
         var options = optionsFor(program);
@@ -140,7 +140,7 @@ internal sealed class Installer(RegistryKey apps, string startMenu, string deskt
                 try
                 {
                     if (process.Id != Environment.ProcessId && string.Equals(process.MainModule?.FileName, program, StringComparison.OrdinalIgnoreCase))
-                        throw new IOException("PackIt is still open. Close all its windows and try again.");
+                        throw new IOException(T("PackIt is still open. Close all its windows and try again."));
                 }
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { /* it just closed, or belongs to someone else */ }
             }
@@ -155,6 +155,6 @@ internal sealed class Installer(RegistryKey apps, string startMenu, string deskt
 
     private static void DeleteOurs(string shortcut, string program)
     {
-        if (PointsTo(shortcut, program)) File.Delete(shortcut);
+        if (PointsTo(shortcut, program)) Shortcut.Delete(shortcut);
     }
 }

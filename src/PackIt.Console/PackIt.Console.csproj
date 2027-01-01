@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="RuntimeIdentifier">
+
+  <!-- packit.exe, PackIt for the command line. It is compiled to native code, so that it starts at once and needs nothing installed.
+       PackIt.exe carries it inside. With an archive behind it, it is a file that unpacks itself; see SelfExtracting. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>packit</AssemblyName>
+    <RootNamespace>PackIt.Cli</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Always this one. ARM PCs run it too, and a file that unpacks itself has to work for everyone who gets it. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The same version as PackIt.exe, which is the only place to change it. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\PackIt\PackIt.csproj')), '&lt;Version&gt;(.+?)&lt;').Groups[1].Value)</Version>
+    <ApplicationIcon>..\PackIt\Assets\PackIt.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SelfContained>true</SelfContained>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PackIt.Core\PackIt.Core.csproj" />
+    <!-- T("...") gives a text in the language of the user. -->
+    <!-- See Program.cs. -->
+    <LinkerArg Include="/DEPENDENTLOADFLAG:0x800" />
+    <Using Include="PackIt.Core.Texts" Static="true" />
+  </ItemGroup>
+
+  <Import Project="..\Native.targets" />
+
+</Project>

@@ -1,0 +1,868 @@
+# French. docs/TRANSLATING.md explains this file.
+
+Extract the files to:
+= Extraire les fichiers vers :
+
+Browse...
+= Parcourir...
+
+Password:
+= Mot de passe :
+
+Extract
+= Extraire
+
+Cancel
+= Annuler
+
+Choose a folder.
+= Choisissez un dossier.
+
+Type the password.
+= Tapez le mot de passe.
+
+Extracting...
+= Extraction...
+
+{0} already exists.\n\nReplace the files that are there already? If you choose No, both are kept.
+= {0} existe déjà.\n\nRemplacer les fichiers déjà présents ? Si vous choisissez Non, les deux sont conservés.
+
+Stopped.
+= Arrêté.
+
+Archive
+= Archive
+
+This archive is password protected.
+= Cette archive est protégée par un mot de passe.
+
+{0} is not in the archive.
+= {0} n'est pas dans l'archive.
+
+The archive is damaged.
+= L'archive est endommagée.
+
+{0}: The checksum does not match, so at least one of the files in it is damaged.
+= {0} : la somme de contrôle ne correspond pas, donc au moins un des fichiers est endommagé.
+
+The file is damaged, or it has another password.
+= Le fichier est endommagé ou a un autre mot de passe.
+
+The password is wrong, or the archive is damaged.
+= Le mot de passe est incorrect ou l'archive est endommagée.
+
+Checksum mismatch: the data is damaged.
+= La somme de contrôle ne correspond pas : les données sont endommagées.
+
+{0} (repaired)
+= {0} (réparée)
+
+PackIt cannot repair this type of archive. You can still extract it: the files that are not damaged come out.
+= PackIt ne peut pas réparer ce type d'archive. Vous pouvez quand même l'extraire : les fichiers intacts en sortiront.
+
+Nothing in this archive can be saved.
+= Rien ne peut être sauvé dans cette archive.
+
+This type of archive cannot have a password.
+= Ce type d'archive ne peut pas avoir de mot de passe.
+
+This file is empty or too small to be an archive.
+= Ce fichier est vide ou trop petit pour être une archive.
+
+This is not an archive, or PackIt does not know its type.
+= Ce n'est pas une archive, ou PackIt ne connaît pas son type.
+
+This compression or encryption method is not supported. ({0})
+= Cette méthode de compression ou de chiffrement n'est pas prise en charge. ({0})
+
+The archive is not complete. If it consists of several files, all of them have to be in the same folder.
+= L'archive n'est pas complète. Si elle est composée de plusieurs fichiers, ils doivent tous être dans le même dossier.
+
+The archive is damaged or its format is not supported.
+= L'archive est endommagée ou son format n'est pas pris en charge.
+
+This file is spread over several CAB files, which PackIt cannot put together.
+= Ce fichier est réparti sur plusieurs fichiers CAB, que PackIt ne peut pas réunir.
+
+{0} became smaller while it was being compressed. Try again when no other program is changing it.
+= {0} est devenu plus petit pendant la compression. Réessayez quand aucun autre programme ne le modifie.
+
+Open archive
+= Ouvrir l'archive
+
+Extract files...
+= Extraire les fichiers...
+
+Extract Here
+= Extraire ici
+
+Extract to "{0}\"
+= Extraire vers "{0}\"
+
+Extract each to its own folder
+= Extraire chacune dans son propre dossier
+
+Test archive
+= Tester l'archive
+
+Test archives
+= Tester les archives
+
+Add to archive...
+= Ajouter à une archive...
+
+Add to "{0}"
+= Ajouter à "{0}"
+
+The archive is damaged: it ends too early.
+= L'archive est endommagée : elle se termine trop tôt.
+
+Windows does not allow this name. It cannot be empty, end with a dot or a space, or contain any of these characters: \ / : * ? " < > |
+= Windows n'autorise pas ce nom. Il ne peut pas être vide, se terminer par un point ou une espace, ni contenir un de ces caractères : \ / : * ? " < > |
+
+Windows cannot start programs of more than 4 GB. Choose another type of archive.
+= Windows ne peut pas lancer de programmes de plus de 4 Go. Choisissez un autre type d'archive.
+
+This .7z file uses a feature that PackIt cannot change. You can extract it and make a new one.
+= Ce fichier .7z utilise une fonction que PackIt ne peut pas modifier. Vous pouvez l'extraire et en créer un nouveau.
+
+A .7z file without a password cannot get one afterwards. Make a new archive instead.
+= Un fichier .7z sans mot de passe ne peut pas en recevoir un ensuite. Créez plutôt une nouvelle archive.
+
+{0} is missing. All parts of this archive have to be in the same folder.
+= {0} est introuvable. Toutes les parties de cette archive doivent être dans le même dossier.
+
+That would give more than {0} files. Choose a larger size for the parts.
+= Cela donnerait plus de {0} fichiers. Choisissez une taille plus grande pour les parties.
+
+This .tar file uses a feature that PackIt cannot change. You can extract it and make a new one.
+= Ce fichier .tar utilise une fonction que PackIt ne peut pas modifier. Vous pouvez l'extraire et en créer un nouveau.
+
+{0} is a link to {1}, and would be lost with it. Delete both, or neither.
+= {0} est un lien vers {1} et serait perdu avec lui. Supprimez les deux, ou aucun.
+
+There is more behind the end of this .tar file, and that would be lost.
+= Il y a encore quelque chose après la fin de ce fichier .tar, et cela serait perdu.
+
+The archive ends too early or cannot be read any further. Files that came after that are lost, and their names are not known.
+= L'archive se termine trop tôt ou ne peut pas être lue plus loin. Les fichiers qui suivaient sont perdus, et leurs noms sont inconnus.
+
+At least one of the saved files is damaged, but this type of archive does not tell which.
+= Au moins un des fichiers sauvés est endommagé, mais ce type d'archive n'indique pas lequel.
+
+This .xz file uses a feature that PackIt does not know.
+= Ce fichier .xz utilise une fonction que PackIt ne connaît pas.
+
+{0} is one of the files to compress. Choose another name for the new zip.
+= {0} est un des fichiers à compresser. Choisissez un autre nom pour le nouveau zip.
+
+{0} is there already, and belongs to another archive. Choose another name.
+= {0} existe déjà et appartient à une autre archive. Choisissez un autre nom.
+
+A folder cannot be moved into itself.
+= Un dossier ne peut pas être déplacé dans lui-même.
+
+There is already an item with the name {0}.
+= Il y a déjà un élément nommé {0}.
+
+{0} is a file, not a folder.
+= {0} est un fichier, pas un dossier.
+
+This archive cannot be changed.
+= Cette archive ne peut pas être modifiée.
+
+Another program made {0} in the meantime. That file was left as it is, and no new zip was made. Try again, or choose another name.
+= Un autre programme a créé {0} entre-temps. Ce fichier est resté tel quel, et aucun nouveau zip n'a été créé. Réessayez ou choisissez un autre nom.
+
+A .tar.gz file cannot have a password. Choose another file type.
+= Un fichier .tar.gz ne peut pas avoir de mot de passe. Choisissez un autre type de fichier.
+
+A program that unpacks itself cannot be split.
+= Un programme qui s'extrait lui-même ne peut pas être divisé.
+
+File not found: {0}
+= Fichier introuvable : {0}
+
+This name is too long.
+= Ce nom est trop long.
+
+This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
+= Ce zip ne peut pas être modifié, car il est endommagé ou inhabituel. Vous pouvez l'extraire et en créer un nouveau.
+
+Files with a password could not be checked. Test the new archive to find out whether they are all right.
+= Les fichiers avec mot de passe n'ont pas pu être vérifiés. Testez la nouvelle archive pour savoir s'ils sont corrects.
+
+Waiting for another PackIt window that uses this zip...
+= En attente d'une autre fenêtre de PackIt qui utilise ce zip...
+
+&Browse...
+= P&arcourir...
+
+Add to archive
+= Ajouter à l'archive
+
+Add
+= Ajouter
+
+Create archive
+= Créer une archive
+
+Create
+= Créer
+
+{0:N0} item selected|{0:N0} items selected
+= {0:N0} élément sélectionné|{0:N0} éléments sélectionnés
+
+&Save as:
+= &Enregistrer sous :
+
+PackIt (.packit): PackIt's own files
+= PackIt (.packit) : les fichiers de PackIt
+
+Zip (.zip): opens in any zip program
+= Zip (.zip) : s'ouvre dans tout programme zip
+
+7z (.7z): smallest, for 7-Zip and similar programs
+= 7z (.7z) : le plus petit, pour 7-Zip et programmes similaires
+
+TAR.GZ (.tar.gz): for Linux and Mac
+= TAR.GZ (.tar.gz) : pour Linux et Mac
+
+Program (.exe): unpacks itself, for people without a zip program
+= Programme (.exe) : s'extrait tout seul, pour qui n'a pas de programme zip
+
+&File type:
+= &Type de fichier :
+
+Store (no compression)
+= Stocker (sans compression)
+
+Fast
+= Rapide
+
+Normal
+= Normale
+
+Maximum (slowest)
+= Maximale (la plus lente)
+
+&Method:
+= &Méthode :
+
+&Compression:
+= &Compression :
+
+&Password (optional):
+= Mot de &passe (facultatif) :
+
+&Repeat password:
+= &Répéter le mot de passe :
+
+&Encryption:
+= C&hiffrement :
+
+Do not split
+= Ne pas diviser
+
+20 MB (for e-mail)
+= 20 MB (pour l'e-mail)
+
+700 MB (for a CD)
+= 700 MB (pour un CD)
+
+4095 MB (for a USB stick with FAT32)
+= 4095 MB (pour une clé USB en FAT32)
+
+4480 MB (for a DVD)
+= 4480 MB (pour un DVD)
+
+Spli&t into files of:
+= &Diviser en fichiers de :
+
+Deflate: opens everywhere
+= Deflate : s'ouvre partout
+
+Zstandard: smaller, but needs a newer program
+= Zstandard : plus petit, mais demande un programme récent
+
+AES-256: strong
+= AES-256 : fort
+
+AES-256: strong, but may not open in Windows Explorer
+= AES-256 : fort, mais peut ne pas s'ouvrir dans l'Explorateur
+
+ZipCrypto: weak, but a .zip with it opens everywhere
+= ZipCrypto : faible, mais un .zip s'ouvre ainsi partout
+
+This file type cannot have a password.
+= Ce type de fichier ne peut pas avoir de mot de passe.
+
+The files get the password of the archive.
+= Les fichiers reçoivent le mot de passe de l'archive.
+
+This archive has no password, so the files cannot have one either.
+= Cette archive n'a pas de mot de passe, donc les fichiers ne peuvent pas en avoir non plus.
+
+A password also hides the file names.
+= Un mot de passe cache aussi les noms des fichiers.
+
+Some other programs only accept passwords of plain letters, digits and signs.
+= Certains autres programmes n'acceptent que les lettres sans accent, les chiffres et les signes simples.
+
+File names stay visible even when a password is set.
+= Les noms des fichiers restent visibles même avec un mot de passe.
+
+PackIt archive
+= Archive PackIt
+
+Zip archive
+= Archive zip
+
+7z archive
+= Archive 7z
+
+TAR.GZ archive
+= Archive TAR.GZ
+
+Program that unpacks itself
+= Programme qui s'extrait lui-même
+
+The passwords do not match.
+= Les mots de passe ne correspondent pas.
+
+Enter a full path for the new file.
+= Entrez un chemin complet pour le nouveau fichier.
+
+That is a folder. Enter a file name.
+= C'est un dossier. Entrez un nom de fichier.
+
+That folder does not exist.
+= Ce dossier n'existe pas.
+
+That is one of the files you are packing. Enter another name.
+= C'est un des fichiers que vous compressez. Entrez un autre nom.
+
+Enter the size of the parts with a unit, for example 20 MB or 4 GB. The smallest size is 64 KB.
+= Entrez la taille des parties avec une unité, par exemple 20 MB ou 4 GB. La plus petite taille est 64 KB.
+
+{0} already exists. Replace it?
+= {0} existe déjà. Le remplacer ?
+
+Replace
+= Remplacer
+
+&Open the folder when finished
+= &Ouvrir le dossier à la fin
+
+Replace it
+= Le remplacer
+
+Skip the file
+= Ignorer le fichier
+
+Keep both files
+= Conserver les deux fichiers
+
+Extracting {0}
+= Extraction de {0}
+
+Extract &to:
+= Extraire &vers :
+
+If a file &exists:
+= Si un &fichier existe :
+
+Enter a full folder path.
+= Entrez un chemin de dossier complet.
+
+Extract to
+= Extraire vers
+
+&Name:
+= &Nom :
+
+Password required
+= Mot de passe requis
+
+&Password:
+= Mot de &passe :
+
+Preparing...
+= Préparation...
+
+Cancelling...
+= Annulation...
+
+Choose another folder than the one that the setup is in.
+= Choisissez un autre dossier que celui de l'installateur.
+
+Pack and unpack files
+= Compresser et extraire des fichiers
+
+PackIt is not installed.
+= PackIt n'est pas installé.
+
+PackIt is still open. Close all its windows and try again.
+= PackIt est encore ouvert. Fermez toutes ses fenêtres et réessayez.
+
+Archives
+= Archives
+
+All files
+= Tous les fichiers
+
+Folder
+= Dossier
+
+Drop files or folders here to pack them\n\nor drop an archive here to open it
+= Déposez des fichiers ou dossiers ici pour les compresser\n\nou déposez une archive ici pour l'ouvrir
+
+Search in this archive
+= Rechercher dans cette archive
+
+New
+= Nouveau
+
+From files...
+= À partir de fichiers...
+
+From a folder...
+= À partir d'un dossier...
+
+Open
+= Ouvrir
+
+Open an archive (Ctrl+O)
+= Ouvrir une archive (Ctrl+O)
+
+Extract the selection, or everything (Ctrl+E)
+= Extraire la sélection, ou tout (Ctrl+E)
+
+Files...
+= Fichiers...
+
+A folder...
+= Un dossier...
+
+An empty folder...
+= Un dossier vide...
+
+Test
+= Tester
+
+Check the archive for damage
+= Vérifier si l'archive est endommagée
+
+Delete
+= Supprimer
+
+Delete the selection from the archive (Del)
+= Supprimer la sélection de l'archive (Del)
+
+Options
+= Options
+
+Add PackIt to File Explorer, change its colours, or look for updates
+= Ajouter PackIt à l'Explorateur, changer ses couleurs ou chercher des mises à jour
+
+Preview
+= Aperçu
+
+Show the selected picture or text beside the list
+= Afficher l'image ou le texte sélectionné à côté de la liste
+
+Up
+= Monter
+
+Up one folder (Backspace)
+= Monter d'un dossier (Backspace)
+
+Search (Ctrl+F)
+= Rechercher (Ctrl+F)
+
+Name
+= Nom
+
+Size
+= Taille
+
+Packed
+= Compressé
+
+Modified
+= Modifié
+
+Type
+= Type
+
+Method
+= Méthode
+
+PackIt {0} is available
+= PackIt {0} est disponible
+
+Show in its folder
+= Afficher dans son dossier
+
+Extract...
+= Extraire...
+
+Extract everything...
+= Tout extraire...
+
+Copy
+= Copier
+
+New folder...
+= Nouveau dossier...
+
+Paste
+= Coller
+
+Rename
+= Renommer
+
+Opening
+= Ouverture
+
+Search results in {0}
+= Résultats de la recherche dans {0}
+
+{0} can run code on your computer. Open it only if you trust where this archive came from.
+= {0} peut exécuter du code sur votre ordinateur. Ne l'ouvrez que si vous faites confiance à l'origine de cette archive.
+
+Select a picture or a text to see it here
+= Sélectionnez une image ou un texte pour le voir ici
+
+everything
+= tout
+
+{0:N0} selected item|{0:N0} selected items
+= {0:N0} élément sélectionné|{0:N0} éléments sélectionnés
+
+Extracted {0:N0} file|Extracted {0:N0} files
+= {0:N0} fichier extrait|{0:N0} fichiers extraits
+
+Skipped: {0:N0}
+= Ignorés : {0:N0}
+
+Extracting
+= Extraction
+
+Copied. You can paste the files now, for example in File Explorer.
+= Copié. Vous pouvez maintenant coller les fichiers, par exemple dans l'Explorateur.
+
+Add to this archive
+= Ajouter à cette archive
+
+Open or compress
+= Ouvrir ou compresser
+
+Add {0} to {1}, or treat it separately?
+= Ajouter {0} à {1}, ou le traiter séparément ?
+
+Add {0:N0} items to {1}, or treat them separately?
+= Ajouter {0:N0} éléments à {1}, ou les traiter séparément ?
+
+Choose files to compress
+= Choisissez les fichiers à compresser
+
+Choose folders to compress
+= Choisissez les dossiers à compresser
+
+Adding
+= Ajout
+
+Permanently delete "{0}" from {1}?
+= Supprimer définitivement "{0}" de {1} ?
+
+Permanently delete {0:N0} items from {1}?
+= Supprimer définitivement {0:N0} éléments de {1} ?
+
+Deleting
+= Suppression
+
+New folder
+= Nouveau dossier
+
+Making a folder
+= Création d'un dossier
+
+Renaming
+= Changement de nom
+
+Testing
+= Test
+
+No problems found in {0:N0} file|No problems found in {0:N0} files
+= Aucun problème trouvé dans {0:N0} fichier|Aucun problème trouvé dans {0:N0} fichiers
+
+This archive is damaged
+= Cette archive est endommagée
+
+Your options were saved
+= Vos options ont été enregistrées
+
+You chose another program for .packit files earlier, and Windows keeps to that choice.\n\nTo change it, right-click a .packit file in File Explorer, choose Open with > Choose another app, pick PackIt, and choose Always.
+= Vous avez choisi un autre programme pour les fichiers .packit auparavant, et Windows s'en tient à ce choix.\n\nPour le changer, faites un clic droit sur un fichier .packit dans l'Explorateur, choisissez Ouvrir avec > Choisir une autre application, puis PackIt et Toujours.
+
+{0:N0} file failed|{0:N0} files failed
+= Échec pour {0:N0} fichier|Échec pour {0:N0} fichiers
+
+Ready
+= Prêt
+
+Selected: {0:N0}
+= Sélectionnés : {0:N0}
+
+Found: {0:N0}
+= Trouvés : {0:N0}
+
+{0:N0} file|{0:N0} files
+= {0:N0} fichier|{0:N0} fichiers
+
+password protected
+= protégée par mot de passe
+
+cannot be changed
+= non modifiable
+
+No problems found in {0} ({1})
+= Aucun problème trouvé dans {0} ({1})
+
+{0:N0} archive|{0:N0} archives
+= {0:N0} archive|{0:N0} archives
+
+Compressing
+= Compression
+
+{0:N0} archives, each to its own folder
+= {0:N0} archives, chacune dans son propre dossier
+
+{0} {1} ({2} of {3})
+= {0} {1} ({2} sur {3})
+
+This archive has another password than the one before, or it is damaged.
+= Cette archive a un autre mot de passe que la précédente, ou elle est endommagée.
+
+...and {0:N0} more
+= ...et {0:N0} de plus
+
+{0:N0} problem:|{0:N0} problems:
+= {0:N0} problème :|{0:N0} problèmes :
+
+Keep both
+= Conserver les deux
+
+Skip
+= Ignorer
+
+{0} already exists in {1}
+= {0} existe déjà dans {1}
+
+What should happen with files that are already there? Keep both gives the extracted ones a number.
+= Que faire des fichiers déjà présents ? Conserver les deux donne un numéro aux fichiers extraits.
+
+Open download page
+= Ouvrir la page de téléchargement
+
+Skip this version
+= Ignorer cette version
+
+PackIt {0} is available. You have version {1}.
+= PackIt {0} est disponible. Vous avez la version {1}.
+
+Download PackIt-Setup.exe, close PackIt, and run the file.
+= Téléchargez PackIt-Setup.exe, fermez PackIt et lancez le fichier.
+
+Download PackIt.exe, close PackIt, and replace the file you use now.
+= Téléchargez PackIt.exe, fermez PackIt et remplacez le fichier que vous utilisez maintenant.
+
+Your options stay as they are.
+= Vos options restent telles quelles.
+
+Later
+= Plus tard
+
+&Check now
+= &Vérifier maintenant
+
+Not available, because this is the PackIt for Intel and AMD processors. Download the one for ARM PCs instead.
+= Non disponible, car ceci est le PackIt pour processeurs Intel et AMD. Téléchargez plutôt celui pour les PC ARM.
+
+under Show more options
+= sous Afficher d'autres options
+
+in the menu
+= dans le menu
+
+Show PackIt in the &right-click menu
+= Afficher PackIt dans le menu du clic &droit
+
+Open, extract, test and make archives in File Explorer. Right-click files or folders to find it {0}.
+= Ouvrir, extraire, tester et créer des archives dans l'Explorateur. Faites un clic droit sur des fichiers ou dossiers pour le trouver {0}.
+
+Show "&Un-PackIt" when dragging with the right mouse button
+= Afficher "&Un-PackIt" en glissant avec le bouton droit
+
+Drag an archive to a folder with the right mouse button, let go, and choose Un-PackIt to extract it there.
+= Glissez une archive vers un dossier avec le bouton droit de la souris, relâchez et choisissez Un-PackIt pour l'extraire à cet endroit.
+
+Show PackIt in the "&Send to" menu
+= Afficher PackIt dans le menu "&Envoyer vers"
+
+Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
+= Envoyez des fichiers à PackIt pour les compresser, ou une archive pour l'ouvrir. Faites un clic droit sur des fichiers pour trouver Envoyer vers {0}.
+
+&Open .packit files with PackIt
+= &Ouvrir les fichiers .packit avec PackIt
+
+Double-click a .packit file to open it. The files also get PackIt's icon.
+= Double-cliquez sur un fichier .packit pour l'ouvrir. Les fichiers reçoivent aussi l'icône de PackIt.
+
+Let me use PackIt in a &terminal
+= Utiliser PackIt dans un &terminal
+
+Type packit in a new terminal window to see what it can do. For scripts, and for people who like to type.
+= Tapez packit dans une nouvelle fenêtre de terminal pour voir ce qu'il sait faire. Pour les scripts et pour ceux qui aiment taper.
+
+Tell me when there is a &new version
+= Me prévenir quand il y a une &nouvelle version
+
+You have version {0}
+= Vous avez la version {0}
+
+On
+= Activé
+
+Off
+= Désactivé
+
+System value
+= Valeur du système
+
+&Dark mode:
+= Mode &sombre :
+
+System value follows the dark mode setting of Windows.
+= Valeur du système suit le mode sombre de Windows.
+
+Same as Windows
+= Comme Windows
+
+&Language:
+= &Langue :
+
+Once a day, PackIt asks GitHub for the newest version number. It sends nothing about you or your files.
+= Une fois par jour, PackIt demande à GitHub le numéro de la dernière version. Il n'envoie rien sur vous ni sur vos fichiers.
+
+Checking...
+= Vérification...
+
+Version {0} is the newest
+= La version {0} est la plus récente
+
+Version {0} is available
+= La version {0} est disponible
+
+Could not reach GitHub. Try again later.
+= Impossible de joindre GitHub. Réessayez plus tard.
+
+(This file is empty)
+= (Ce fichier est vide)
+
+(The rest is not shown)
+= (Le reste n'est pas affiché)
+
+Preview of the text
+= Aperçu du texte
+
+Preview of the picture
+= Aperçu de l'image
+
+Loading...
+= Chargement...
+
+There is no preview for this type of file
+= Il n'y a pas d'aperçu pour ce type de fichier
+
+This file is protected. Open or extract it to enter the password.
+= Ce fichier est protégé. Ouvrez-le ou extrayez-le pour entrer le mot de passe.
+
+This picture cannot be shown
+= Cette image ne peut pas être affichée
+
+This picture is too large for a preview
+= Cette image est trop grande pour un aperçu
+
+Repair
+= Réparer
+
+PackIt can put everything that is still intact into a new archive, {0}. The damaged one stays as it is.
+= PackIt peut mettre tout ce qui est encore intact dans une nouvelle archive, {0}. L'archive endommagée reste telle quelle.
+
+Close
+= Fermer
+
+Repairing
+= Réparation
+
+{0:N0} file was saved.|{0:N0} files were saved.
+= {0:N0} fichier a été sauvé.|{0:N0} fichiers ont été sauvés.
+
+{0:N0} file was damaged and is lost:|{0:N0} files were damaged and are lost:
+= {0:N0} fichier était endommagé et est perdu :|{0:N0} fichiers étaient endommagés et sont perdus :
+
+Pack files or open an archive with PackIt
+= Compresser des fichiers ou ouvrir une archive avec PackIt
+
+Windows could not add PackIt to the Send to menu. ({0})
+= Windows n'a pas pu ajouter PackIt au menu Envoyer vers. ({0})
+
+Put a shortcut on the &desktop
+= Placer un raccourci sur le &bureau
+
+PackIt Setup
+= Installation de PackIt
+
+&Install
+= &Installer
+
+&Update
+= &Mettre à jour
+
+This installs PackIt {0} for your own Windows account. It adds PackIt to the Start menu.
+= Ceci installe PackIt {0} pour votre compte Windows uniquement. PackIt est ajouté au menu Démarrer.
+
+PackIt is installed already. This replaces it by version {0}. Your options stay as they are.
+= PackIt est déjà installé. Ceci le remplace par la version {0}. Vos options restent telles quelles.
+
+&Folder:
+= &Dossier :
+
+Open PackIt
+= Ouvrir PackIt
+
+PackIt is installed. You can find it in the Start menu.\n\nTo see PackIt in File Explorer when you right-click files, open it and choose Options.
+= PackIt est installé. Vous le trouverez dans le menu Démarrer.\n\nPour voir PackIt dans l'Explorateur en faisant un clic droit sur des fichiers, ouvrez-le et choisissez Options.
+
+Uninstall
+= Désinstaller
+
+Do you want to uninstall PackIt?\n\nYour archives stay where they are.
+= Voulez-vous désinstaller PackIt ?\n\nVos archives restent où elles sont.
+
+PackIt was uninstalled.
+= PackIt a été désinstallé.
+
+Install PackIt in
+= Installer PackIt dans
+
+Windows does not let you change that folder. Choose another one, such as the one that was suggested.
+= Windows ne vous laisse pas modifier ce dossier. Choisissez-en un autre, par exemple celui qui était proposé.
+
+GitHub did not answer in time.
+= GitHub n'a pas répondu à temps.
+
+GitHub did not tell the newest version.
+= GitHub n'a pas indiqué la dernière version.

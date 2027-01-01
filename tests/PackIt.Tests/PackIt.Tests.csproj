@@ -16,6 +16,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="PackIt.Core.Texts" Static="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Small archives made by other programs. Each one holds the same files. -->
+    <EmbeddedResource Include="Samples\**" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,7 +35,12 @@
     <Compile Include="..\..\src\PackIt\SendToMenu.cs" Link="SendToMenu.cs" />
     <Compile Include="..\..\src\PackIt\Shortcut.cs" Link="Shortcut.cs" />
     <Compile Include="..\..\src\PackIt\Installer.cs" Link="Installer.cs" />
+    <Compile Include="..\..\src\PackIt\CommandLine.cs" Link="CommandLine.cs" />
+    <Compile Include="..\..\src\PackIt.Console\*.cs" Exclude="..\..\src\PackIt.Console\Program.cs;..\..\src\PackIt.Console\ExtractorWindow.cs" LinkBase="Console" />
     <Compile Include="..\..\src\PackIt\UpdateCheck.cs" Link="UpdateCheck.cs" />
+    <Compile Include="..\..\src\PackIt\Rows.cs" Link="Rows.cs" />
+    <Compile Include="..\..\src\PackIt\TempFolders.cs" Link="TempFolders.cs" />
+    <Compile Include="..\..\src\PackIt\PlainText.cs" Link="PlainText.cs" />
   </ItemGroup>
 
 </Project>

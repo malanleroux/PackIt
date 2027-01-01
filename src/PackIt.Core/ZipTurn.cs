@@ -22,7 +22,7 @@ public sealed class ZipTurn : IDisposable
         {
             if (!Wait(mutex, 0, token))
             {
-                progress?.Report(new ProgressInfo("Waiting for another PackIt window that uses this zip...", 0, 0));
+                progress?.Report(new ProgressInfo(T("Waiting for another PackIt window that uses this zip..."), 0, 0));
                 Wait(mutex, Timeout.Infinite, token);
             }
             return new ZipTurn(mutex);

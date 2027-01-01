@@ -19,41 +19,36 @@ internal static class Messages
 
     public static void ShowError(IWin32Window? owner, Exception ex) => Show(owner, ex.Message, StockIconId.Error);
 
-    public static void ShowProblems(IWin32Window? owner, IReadOnlyList<string> problems)
+    public static void ShowProblems(IWin32Window? owner, IReadOnlyList<string> problems) => Show(owner, Describe(problems), StockIconId.Warning);
+
+    public static string Describe(IReadOnlyList<string> problems)
     {
         const int limit = 10;
-        var more = problems.Count > limit ? $"\n...and {problems.Count - limit:N0} more" : "";
-        Show(owner, $"{Count(problems.Count, "problem")}:\n\n{string.Join("\n", problems.Take(limit))}{more}", StockIconId.Warning);
+        var more = problems.Count > limit ? "\n" + T($"...and {problems.Count - limit:N0} more") : "";
+        return $"{T(problems.Count, "{0:N0} problem:", "{0:N0} problems:")}\n\n{string.Join("\n", problems.Take(limit))}{more}";
     }
 
     /// <summary>Asks what to do with files that are already there. The answer goes for all of them.</summary>
     public static ExistingFilePolicy AskAboutExisting(IWin32Window owner, string file)
     {
-        const string keepBoth = "Keep both", replace = "Replace", skip = "Skip";
-        return Show(owner, $"{Path.GetFileName(file)} already exists in {Path.GetDirectoryName(file)}\n\n"
-            + "What should happen with files that are already there? Keep both gives the extracted ones a number.", StockIconId.Help, keepBoth, replace, skip, "Cancel") switch
-        {
-            keepBoth => ExistingFilePolicy.KeepBoth,
-            replace => ExistingFilePolicy.Overwrite,
-            skip => ExistingFilePolicy.Skip,
-            _ => throw new OperationCanceledException(),
-        };
+        string keepBoth = T("Keep both"), replace = T("Replace"), skip = T("Skip");
+        var answer = Show(owner, T($"{Path.GetFileName(file)} already exists in {Path.GetDirectoryName(file)}") + "\n\n"
+            + T("What should happen with files that are already there? Keep both gives the extracted ones a number."), StockIconId.Help, keepBoth, replace, skip, T("Cancel"));
+        return answer == keepBoth ? ExistingFilePolicy.KeepBoth : answer == replace ? ExistingFilePolicy.Overwrite : answer == skip ? ExistingFilePolicy.Skip
+            : throw new OperationCanceledException();
     }
 
     /// <summary>Tells about a newer version, and opens the page to download it if the user wants to. Returns false if this version is to be skipped.</summary>
     public static bool OfferUpdate(IWin32Window owner, Version version, Version current)
     {
-        const string open = "Open download page", skip = "Skip this version";
+        string open = T("Open download page"), skip = T("Skip this version");
         var isInstalled = string.Equals(Installer.ForThisUser().InstalledFolder, Path.GetDirectoryName(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase);
-        var answer = Show(owner, $"PackIt {version} is available. You have version {current}.\n\n"
-            + (isInstalled ? "Download PackIt-Setup.exe, close PackIt, and run the file." : "Download PackIt.exe, close PackIt, and replace the file you use now.")
-            + " Your options stay as they are.", StockIconId.Info, open, skip, "Later");
+        var answer = Show(owner, T($"PackIt {version} is available. You have version {current}.") + "\n\n"
+            + (isInstalled ? T("Download PackIt-Setup.exe, close PackIt, and run the file.") : T("Download PackIt.exe, close PackIt, and replace the file you use now."))
+            + " " + T("Your options stay as they are."), StockIconId.Info, open, skip, T("Later"));
         if (answer == open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(UpdateCheck.DownloadPage) { UseShellExecute = true })?.Dispose();
         return answer != skip;
     }
-
-    /// <summary>"1 file", "2 files".</summary>
-    public static string Count(int number, string thing) => $"{number:N0} {thing}{(number == 1 ? "" : "s")}";
 
     /// <summary>Shows a window in front of its owner. Without an owner it is a window of its own, which needs a taskbar button.</summary>
     public static DialogResult ShowOver(this Form window, IWin32Window? owner)

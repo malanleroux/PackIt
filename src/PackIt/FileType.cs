@@ -20,7 +20,7 @@ internal sealed class FileType(RegistryKey classes, string exePath) : IExplorerO
 
     public void Enable()
     {
-        Write(TypeKey, "PackIt archive");
+        Write(TypeKey, T("PackIt archive"));
         Write(TypeKey + @"\DefaultIcon", $"\"{exePath}\",0");
         Write(CommandKey, $"\"{exePath}\" \"%1\"");
         Write(ExtensionKey, TypeKey);

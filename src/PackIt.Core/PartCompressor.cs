@@ -10,8 +10,9 @@ namespace PackIt.Core;
 internal readonly record struct Part(ArraySegment<byte> Data, uint Crc, int Length);
 
 /// <summary>Compresses parts of a file by themselves, on any thread. The results, one after another, are valid data for the whole file.</summary>
+/// <param name="check">Throws after a cancel. Called often enough that nobody has to wait for a whole part, which can take seconds.</param>
 /// <param name="asIs">With <see cref="ZipLevel.Store"/>, leaves the data as it is. Otherwise it still becomes valid Deflate data.</param>
-internal sealed class PartCompressor(PackMethod method, ZipLevel level, bool asIs = true) : IDisposable
+internal sealed class PartCompressor(PackMethod method, ZipLevel level, Action check, bool asIs = true) : IDisposable
 {
     private readonly ConcurrentBag<Compressor> _zstandard = [];
 
@@ -20,6 +21,7 @@ internal sealed class PartCompressor(PackMethod method, ZipLevel level, bool asI
 
     public Part Compress(byte[] data, int length, bool isLast)
     {
+        check();
         var crc = Checksum.Of(data, 0, length);
         if (level == ZipLevel.Store && asIs) return new Part(data.AsSpan(0, length).ToArray(), crc, length);
         return new Part(method == PackMethod.Zstandard ? Zstandard(data, length) : Deflate(data, length, isLast), crc, length);
@@ -68,9 +70,26 @@ internal sealed class PartCompressor(PackMethod method, ZipLevel level, bool asI
             compressor = new Compressor(level switch { ZipLevel.Fast => 1, ZipLevel.Maximum => 19, _ => 5 });
             compressor.SetParameter(ZSTD_cParameter.ZSTD_c_checksumFlag, 1);
         }
-        var result = compressor.Wrap(data.AsSpan(0, length)).ToArray();
+        ArraySegment<byte> result;
+        try { result = level == ZipLevel.Maximum ? InSteps(compressor, data, length) : compressor.Wrap(data.AsSpan(0, length)).ToArray(); }
+        catch { compressor.Dispose(); throw; } // it stopped halfway, so it cannot be used for another part
         _zstandard.Add(compressor);
         return result;
+    }
+
+    /// <summary>For the slowest level, where one part takes seconds. At the other levels, steps would make the result larger.</summary>
+    private ArraySegment<byte> InSteps(Compressor compressor, byte[] data, int length)
+    {
+        var output = new MemoryStream(length / 2 + 64);
+        var stream = new CompressionStream(output, compressor, bufferSize: 0, preserveCompressor: true, leaveOpen: true);
+        stream.SetPledgedSrcSize((ulong)length);
+        for (int from = 0, size; from < length; from += size)
+        {
+            check();
+            stream.Write(data, from, size = Math.Min(128 * 1024, length - from));
+        }
+        stream.Dispose(); // writes the end, so not after a cancel
+        return new ArraySegment<byte>(output.GetBuffer(), 0, (int)output.Length);
     }
 
     public static byte[] Rent(int size) => ArrayPool<byte>.Shared.Rent(size);

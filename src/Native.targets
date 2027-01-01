@@ -1,0 +1,37 @@
+<Project>
+
+  <!-- For the projects that are compiled to native code: PackIt.Menu and PackIt.Console. -->
+  <PropertyGroup>
+    <!-- See FindLinker. -->
+    <IlcUseEnvironmentalTools>true</IlcUseEnvironmentalTools>
+    <_Processor>$(RuntimeIdentifier.Substring(4))</_Processor>
+    <_LinkerComponent>Microsoft.VisualStudio.Component.VC.Tools.x86.x64</_LinkerComponent>
+    <_LinkerComponent Condition="'$(_Processor)' == 'arm64'">Microsoft.VisualStudio.Component.VC.Tools.ARM64</_LinkerComponent>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the import libraries are used, so the Windows SDK does not have to be installed. -->
+    <PackageReference Include="Microsoft.Windows.SDK.CPP.$(_Processor)" Version="10.0.28000.3231" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- .NET normally finds the C++ linker by running a Visual Studio script, but that fails where the Windows SDK is missing. -->
+  <Target Name="FindLinker" BeforeTargets="SetupOSSpecificProps">
+    <Exec Command="&quot;$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe&quot; -latest -prerelease -products * -requires $(_LinkerComponent) -find VC\Tools\MSVC\**\bin\Hostx64\$(_Processor)\link.exe"
+          ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="_Linker" />
+    </Exec>
+    <!-- With several versions installed, this keeps the last one. -->
+    <PropertyGroup>
+      <CppLinker>%(_Linker.Identity)</CppLinker>
+      <_WindowsLibraries>$(PkgMicrosoft_Windows_SDK_CPP_x64)\c</_WindowsLibraries>
+      <_WindowsLibraries Condition="'$(_Processor)' == 'arm64'">$(PkgMicrosoft_Windows_SDK_CPP_arm64)\c</_WindowsLibraries>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(CppLinker)')" Text="$(MSBuildProjectName) needs the C++ linker. In the Visual Studio Installer, add 'Desktop development with C++', and for ARM PCs also the ARM64 build tools." />
+    <ItemGroup>
+      <LinkerArg Include="/LIBPATH:&quot;$([System.IO.Path]::GetFullPath('$(CppLinker)\..\..\..\..\lib\$(_Processor)'))&quot;" />
+      <LinkerArg Include="/LIBPATH:&quot;$(_WindowsLibraries)\um\$(_Processor)&quot;" />
+      <LinkerArg Include="/LIBPATH:&quot;$(_WindowsLibraries)\ucrt\$(_Processor)&quot;" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -28,15 +28,15 @@ public sealed record MenuEntry(string Command, string Text)
         if (AreArchives(files, look))
         {
             var single = files.Count == 1;
-            if (single) entries.Add(new(Open, "Open archive"));
-            entries.Add(new(Extract, "Extract files..."));
-            entries.Add(new(ExtractHere, "Extract Here"));
-            entries.Add(new(ExtractToFolder, single ? $"Extract to \"{Shorten(Path.GetFileName(ArchiveNames.FolderFor(files[0], look)))}\\\"" : "Extract each to its own folder"));
-            entries.Add(new(Test, single ? "Test archive" : "Test archives"));
+            if (single) entries.Add(new(Open, T("Open archive")));
+            entries.Add(new(Extract, T("Extract files...")));
+            entries.Add(new(ExtractHere, T("Extract Here")));
+            entries.Add(new(ExtractToFolder, single ? T($"Extract to \"{Shorten(Path.GetFileName(ArchiveNames.FolderFor(files[0], look)))}\\\"") : T("Extract each to its own folder")));
+            entries.Add(new(Test, single ? T("Test archive") : T("Test archives")));
         }
-        entries.Add(new(Add, "Add to archive..."));
-        entries.Add(new(AddToNamedPackIt, $"Add to \"{Shorten(Path.GetFileName(ArchiveNames.ZipToAddTo(files, look: look)))}\""));
-        entries.Add(new(AddToNamedZip, $"Add to \"{Shorten(Path.GetFileName(ArchiveNames.ZipToAddTo(files, ".zip", look)))}\""));
+        entries.Add(new(Add, T("Add to archive...")));
+        entries.Add(new(AddToNamedPackIt, T($"Add to \"{Shorten(Path.GetFileName(ArchiveNames.ZipToAddTo(files, look: look)))}\"")));
+        entries.Add(new(AddToNamedZip, T($"Add to \"{Shorten(Path.GetFileName(ArchiveNames.ZipToAddTo(files, ".zip", look)))}\"")));
         return entries;
     }
 

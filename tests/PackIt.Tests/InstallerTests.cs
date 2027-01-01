@@ -31,7 +31,7 @@ public sealed class InstallerTests : IDisposable
         Registry.CurrentUser.DeleteSubKeyTree($@"{TestKeys}\{_keyName}");
         try { Registry.CurrentUser.DeleteSubKey(TestKeys, throwOnMissingSubKey: false); }
         catch (InvalidOperationException) { /* another test is using it */ }
-        Directory.Delete(_root, true);
+        Others.DeleteFolder(_root);
     }
 
     private string Program => Path.Combine(_folder, "PackIt.exe");
@@ -88,6 +88,18 @@ public sealed class InstallerTests : IDisposable
         Assert.Equal("version 2", File.ReadAllText(Program));
         Assert.Empty(In(_desktop));
         Assert.Equal([Program, null, null], OptionsFor(Program).Select(o => o.Program));
+    });
+
+    [Fact]
+    public void A_shortcut_that_is_busy_for_a_moment_is_not_a_problem() => OnUiThread(() =>
+    {
+        Install(onDesktop: true);
+        Others.Hold(Path.Combine(_start, "PackIt.lnk"), 400);
+        Install(onDesktop: true);
+        Others.Hold(Path.Combine(_desktop, "PackIt.lnk"), 400);
+        New().Uninstall();
+        Assert.Empty(In(_start));
+        Assert.Empty(In(_desktop));
     });
 
     [Fact]

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/PackIt.Console/PackIt.Console.csproj" />
     <Project Path="src/PackIt.Core/PackIt.Core.csproj" />
     <Project Path="src/PackIt.Menu/PackIt.Menu.csproj" />
     <Project Path="src/PackIt/PackIt.csproj" />

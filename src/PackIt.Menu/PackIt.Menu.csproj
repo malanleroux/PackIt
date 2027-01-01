@@ -4,7 +4,8 @@
        does not have to load .NET. PackIt.exe carries that DLL inside it. -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Explorer can only load a helper for its own kind of processor. For ARM PCs, publish PackIt with "-r win-arm64". -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -20,32 +21,12 @@
     <EventSourceSupport>false</EventSourceSupport>
     <!-- One thread less inside Explorer. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
-    <!-- See FindLinker. -->
-    <IlcUseEnvironmentalTools>true</IlcUseEnvironmentalTools>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PackIt.Core\PackIt.Core.csproj" />
-    <!-- Only the import libraries are used, so the Windows SDK does not have to be installed. -->
-    <PackageReference Include="Microsoft.Windows.SDK.CPP.x64" Version="10.0.28000.3231" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- .NET normally finds the C++ linker by running a Visual Studio script, but that fails where the Windows SDK is missing. -->
-  <Target Name="FindLinker" BeforeTargets="SetupOSSpecificProps">
-    <Exec Command="&quot;$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe&quot; -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find VC\Tools\MSVC\**\bin\Hostx64\x64\link.exe"
-          ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
-      <Output TaskParameter="ConsoleOutput" ItemName="_Linker" />
-    </Exec>
-    <!-- With several versions installed, this keeps the last one. -->
-    <PropertyGroup>
-      <CppLinker>%(_Linker.Identity)</CppLinker>
-    </PropertyGroup>
-    <Error Condition="!Exists('$(CppLinker)')" Text="The right-click menu needs the C++ linker. In the Visual Studio Installer, add 'Desktop development with C++'." />
-    <ItemGroup>
-      <LinkerArg Include="/LIBPATH:&quot;$([System.IO.Path]::GetFullPath('$(CppLinker)\..\..\..\..\lib\x64'))&quot;" />
-      <LinkerArg Include="/LIBPATH:&quot;$(PkgMicrosoft_Windows_SDK_CPP_x64)\c\um\x64&quot;" />
-      <LinkerArg Include="/LIBPATH:&quot;$(PkgMicrosoft_Windows_SDK_CPP_x64)\c\ucrt\x64&quot;" />
-    </ItemGroup>
-  </Target>
+  <Import Project="..\Native.targets" />
 
 </Project>

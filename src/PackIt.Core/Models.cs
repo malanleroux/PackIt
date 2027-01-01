@@ -40,11 +40,15 @@ public enum PackMethod
 }
 
 /// <param name="Encryption">Only for zips. A .7z file always uses AES-256.</param>
+/// <param name="PartSize">If not zero, a new archive is cut into files of this many bytes. See <see cref="SplitFiles"/>.</param>
+/// <param name="Program">Opens packit.exe, which an .exe file starts with. See <see cref="SelfExtracting"/>.</param>
 public sealed record ZipOptions(
     ZipLevel Level = ZipLevel.Normal,
     string? Password = null,
     ZipEncryptionMethod Encryption = ZipEncryptionMethod.Aes256,
-    PackMethod Method = PackMethod.Deflate);
+    PackMethod Method = PackMethod.Deflate,
+    long PartSize = 0,
+    Func<Stream>? Program = null);
 
 public sealed record OperationResult(int Processed, int Skipped, IReadOnlyList<string> Errors);
 

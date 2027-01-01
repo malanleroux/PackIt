@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using PackIt.Core;
 
 namespace PackIt;
 
@@ -27,15 +26,15 @@ internal sealed class SendToMenu(string folder, string exePath) : IExplorerOptio
     {
         try
         {
-            BusyFile.Retry(() => Shortcut.Save(_shortcut, exePath, Argument, "Pack files or open an archive with PackIt"));
+            Shortcut.Save(_shortcut, exePath, Argument, T("Pack files or open an archive with PackIt"));
         }
         catch (COMException ex)
         {
-            throw new IOException($"Windows could not add PackIt to the Send to menu. ({ex.Message})", ex);
+            throw new IOException(T($"Windows could not add PackIt to the Send to menu. ({ex.Message})"), ex);
         }
     }
 
-    public void Disable() => BusyFile.Retry(() => File.Delete(_shortcut));
+    public void Disable() => Shortcut.Delete(_shortcut);
 
     /// <summary>If PackIt.exe was moved since the entry was made, points the entry at its new place.</summary>
     public void RepairAfterMove()

@@ -15,21 +15,57 @@ public static class ArchiveReader
         {
             token.ThrowIfCancellationRequested();
             items.Add(item);
+            return true;
         }, token);
         token.ThrowIfCancellationRequested();
         return new ArchiveListing(source.Format, source.CanModify, items);
     }
+
+    /// <summary>Reads the start of one file into memory, for a preview.</summary>
+    /// <param name="most">How many bytes are enough. There are fewer if the file is smaller.</param>
+    public static byte[] ReadStart(string archivePath, string path, int most, string? password = null, CancellationToken token = default)
+    {
+        using var source = ArchiveSource.Open(archivePath, password, token);
+        byte[]? result = null;
+        VisitAll(source, password, (item, open) =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (item.IsDirectory || item.Path != path) return true;
+            if (item.IsEncrypted && string.IsNullOrEmpty(password)) throw new ArchivePasswordException(T("This archive is password protected."));
+            try
+            {
+                using var input = open();
+                var start = new MemoryStream();
+                var buffer = new byte[64 * 1024];
+                for (int read; start.Length < most && (read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, most - start.Length))) > 0;)
+                {
+                    token.ThrowIfCancellationRequested();
+                    start.Write(buffer, 0, read);
+                }
+                result = start.ToArray();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { throw ArchiveSource.Translate(ex, item.IsEncrypted, password); }
+            return false;
+        }, token);
+        return result ?? throw NotThere(path);
+    }
+
+    internal static ArchiveException NotThere(string path) => new(T($"{path} is not in the archive."));
 
     /// <summary>Extracts everything, or only the items in <paramref name="paths"/> and anything beneath them.</summary>
     /// <param name="stripPrefix">Leading folder (for example "docs/") removed from extracted paths.</param>
     /// <param name="mergeSameFolder">If the archive holds a single folder that is called the same as the destination, extracts
     /// its contents straight into the destination. Otherwise "docs.zip" would often end up in "docs\docs".</param>
     /// <param name="ask">Asked once, about the first file that already exists. The answer replaces <paramref name="existing"/>.</param>
+    /// <param name="withoutFolders">Puts each of the <paramref name="paths"/> straight into the destination, without the folders that it is
+    /// in. What is beneath it keeps its place. <paramref name="stripPrefix"/> is not used then.</param>
     public static OperationResult Extract(string archivePath, string destination, string? password = null,
         IReadOnlyCollection<string>? paths = null, ExistingFilePolicy existing = ExistingFilePolicy.KeepBoth,
         string stripPrefix = "", IProgress<ProgressInfo>? progress = null, CancellationToken token = default,
-        bool mergeSameFolder = false, Func<string, ExistingFilePolicy>? ask = null)
+        bool mergeSameFolder = false, Func<string, ExistingFilePolicy>? ask = null, bool withoutFolders = false)
     {
+        var chosen = withoutFolders ? new HashSet<string>(paths ?? [], StringComparer.Ordinal) : null;
+        var written = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // file on the disk, and its path in the archive
         var zone = ReadZoneIdentifier(archivePath);
         var skipped = 0;
         var added = new List<string>();
@@ -57,6 +93,7 @@ public static class ArchiveReader
             if (item.IsDirectory && item.Path.Length == stripPrefix.Length - 1 && stripPrefix.StartsWith(item.Path, StringComparison.Ordinal))
                 return false; // the destination itself
             var relative = item.Path.StartsWith(stripPrefix, StringComparison.Ordinal) ? item.Path[stripPrefix.Length..] : item.Path;
+            if (chosen is not null) relative = item.Path[(ChosenPart(item.Path, chosen).LastIndexOf('/') + 1)..];
             if (relative.Length == 0) return false;
             var target = SafePath.Combine(destination, relative);
             if (item.IsDirectory)
@@ -64,7 +101,9 @@ public static class ArchiveReader
                 Directory.CreateDirectory(target);
                 return false;
             }
-            if (File.Exists(target))
+            // Two files of the archive can end up with the same name here. Neither may take the place of the other.
+            if (written.TryGetValue(target, out var other) && other != item.Path) target = SafePath.MakeUnique(target, Path.Exists);
+            else if (File.Exists(target))
             {
                 if (ask is not null)
                 {
@@ -91,13 +130,21 @@ public static class ArchiveReader
                 var isNew = !File.Exists(target);
                 File.Move(temp, target, overwrite: existing == ExistingFilePolicy.Overwrite);
                 if (isNew) added.Add(target);
+                written[target] = item.Path;
             }
             finally
             {
-                File.Delete(temp);
+                BusyFile.DeleteTemporary(temp);
             }
             return true;
         }
+    }
+
+    /// <summary>The chosen item that this path is, or that it is beneath.</summary>
+    private static string ChosenPart(string path, HashSet<string> chosen)
+    {
+        while (!chosen.Contains(path) && path.LastIndexOf('/') is > 0 and var slash) path = path[..slash];
+        return path;
     }
 
     /// <summary>The folder that holds everything in the archive, if there is one with nothing beside it.</summary>
@@ -132,21 +179,22 @@ public static class ArchiveReader
         var items = List(archivePath, password, token).Items.Where(i => IsSelected(i.Path, selection)).ToList();
         // Find this out before anything is written, not halfway.
         if (string.IsNullOrEmpty(password) && items.Any(i => i.IsEncrypted && !i.IsDirectory))
-            throw new ArchivePasswordException("This archive is password protected.");
+            throw new ArchivePasswordException(T("This archive is password protected."));
         begin?.Invoke(items);
         var tracker = new ProgressTracker(progress, items.Sum(i => i.Size), token);
         var errors = new List<string>();
-        var count = 0;
+        var (count, left) = (0, items.Count);
         var passwordIsRight = false; // known as soon as one encrypted file turned out to be intact
 
         using var source = ArchiveSource.Open(archivePath, password, token);
         try
         {
-            VisitAll(source, password, Handle, token);
+            // What comes after the last item that is wanted is only worth reading if it can show damage.
+            if (left > 0) VisitAll(source, password, (item, open) => { Handle(item, open); return left > 0 || source.IsCheckedAtEnd; }, token);
         }
         catch (ArchivePasswordException ex) when (passwordIsRight)
         {
-            throw new ArchiveException("The archive is damaged.", ex);
+            throw new ArchiveException(T("The archive is damaged."), ex);
         }
         try
         {
@@ -154,13 +202,14 @@ public static class ArchiveReader
         }
         catch (InvalidDataException)
         {
-            errors.Add($"{Path.GetFileName(archivePath)}: The checksum does not match, so at least one of the files in it is damaged.");
+            errors.Add(T($"{Path.GetFileName(archivePath)}: The checksum does not match, so at least one of the files in it is damaged."));
         }
         return new OperationResult(count, 0, errors);
 
         void Handle(ArchiveItem item, Func<Stream> open)
         {
             if (!IsSelected(item.Path, selection)) return;
+            left--;
             tracker.StartFile(item.Path);
             try
             {
@@ -176,14 +225,14 @@ public static class ArchiveReader
                 if (translated is ArchivePasswordException)
                 {
                     if (!passwordIsRight) throw translated;
-                    translated = new ArchiveException("The file is damaged, or it has another password.");
+                    translated = new ArchiveException(T("The file is damaged, or it has another password."));
                 }
                 errors.Add($"{item.Path}: {translated.Message}");
             }
         }
     }
 
-    private static void VisitAll(ArchiveSource source, string? password, Action<ArchiveItem, Func<Stream>> visitor, CancellationToken token)
+    private static void VisitAll(ArchiveSource source, string? password, Func<ArchiveItem, Func<Stream>, bool> visitor, CancellationToken token)
     {
         try
         {
@@ -199,7 +248,8 @@ public static class ArchiveReader
         }
     }
 
-    private static bool IsSelected(string path, HashSet<string>? selection)
+    /// <summary>Whether this is one of the selected items, or anything beneath one. Without a selection, everything is.</summary>
+    public static bool IsSelected(string path, HashSet<string>? selection)
     {
         if (selection is null || selection.Contains(path)) return true;
         for (var i = path.LastIndexOf('/'); i > 0; i = path.LastIndexOf('/', i - 1))
@@ -224,8 +274,8 @@ public static class ArchiveReader
         if (item.Crc is { } expected && (uint)crc.Value != expected)
         {
             throw item.IsEncrypted
-                ? new ArchivePasswordException("The password is wrong, or the archive is damaged.")
-                : new ArchiveException("Checksum mismatch: the data is damaged.");
+                ? new ArchivePasswordException(T("The password is wrong, or the archive is damaged."))
+                : new ArchiveException(T("Checksum mismatch: the data is damaged."));
         }
     }
 

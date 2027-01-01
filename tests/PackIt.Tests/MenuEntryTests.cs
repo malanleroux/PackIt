@@ -10,7 +10,7 @@ public sealed class MenuEntryTests : IDisposable
 
     public MenuEntryTests() => _folder = Directory.CreateDirectory(Path.Combine(_root, "Trip 2026")).FullName;
 
-    public void Dispose() => Directory.Delete(_root, true);
+    public void Dispose() => Others.DeleteFolder(_root);
 
     private string FileAt(string name)
     {

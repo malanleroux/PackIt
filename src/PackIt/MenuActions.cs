@@ -19,8 +19,8 @@ internal static class MenuActions
             case MenuEntry.ExtractHere: Extract(files, archive => Path.GetDirectoryName(archive)!, mergeSameFolder: false, existing: null); break;
             case MenuEntry.UnPackIt: Extract(files[1..], _ => files[0], mergeSameFolder: false, existing: null); break;
             case MenuEntry.ExtractToFolder: Extract(files, FoldersFor(files), mergeSameFolder: true, existing: null); break;
-            case MenuEntry.Test: ForEach("Testing", files, (archive, password, _, progress, token) => ArchiveReader.Test(archive, password, progress, token),
-                count => $"No problems found in {(files.Length == 1 ? Path.GetFileName(files[0]) : $"{files.Length:N0} archives")} ({Messages.Count(count, "file")})"); break;
+            case MenuEntry.Test: ForEach(T("Testing"), files, (archive, password, _, progress, token) => ArchiveReader.Test(archive, password, progress, token),
+                count => T($"No problems found in {(files.Length == 1 ? Path.GetFileName(files[0]) : T(files.Length, "{0:N0} archive", "{0:N0} archives"))} ({T(count, "{0:N0} file", "{0:N0} files")})")); break;
             default: throw new ArgumentException($"PackIt does not know the option {command}.");
         }
     }
@@ -30,12 +30,12 @@ internal static class MenuActions
     {
         using var dialog = new ZipDialog(SafePath.MakeUnique(ArchiveNames.ZipFor(files), Path.Exists), files);
         if (dialog.ShowOver(owner) != DialogResult.OK) return null;
-        var (path, options) = (dialog.ZipPath, dialog.Options);
-        return ProgressDialog.Run(owner, "Compressing", (progress, token) => ZipBuilder.Create(path, files, options, progress, token))
-            ? (path, options.Password) : null;
+        var (path, options, first) = (dialog.ZipPath, dialog.Options, dialog.FirstFile);
+        return ProgressDialog.Run(owner, T("Compressing"), (progress, token) => ZipBuilder.Create(path, files, options, progress, token))
+            ? (first, options.Password) : null;
     }
 
-    private static void AddToNamedZip(string[] files, string extension) => ProgressDialog.Run(null, "Compressing", (window, progress, token) =>
+    private static void AddToNamedZip(string[] files, string extension) => ProgressDialog.Run(null, T("Compressing"), (window, progress, token) =>
     {
         var zip = ArchiveNames.ZipToAddTo(files, extension);
         // Another one may be making this same zip right now. Then add to that, instead of replacing it.
@@ -47,11 +47,12 @@ internal static class MenuActions
         }
         var options = new ZipOptions();
         // In a zip with a password, files added without one would be readable by anyone. So ask, as the main window does.
-        if (ArchiveReader.List(zip, null, token).Items.Any(i => i.IsEncrypted))
+        var listing = ArchiveReader.List(zip, null, token);
+        if (listing.Items.Any(i => i.IsEncrypted))
         {
             options = window.Ask(owner =>
             {
-                using var dialog = new ZipDialog(null, files);
+                using var dialog = new ZipDialog(listing, files);
                 return dialog.ShowOver(owner) == DialogResult.OK ? dialog.Options : null;
             }) ?? throw new OperationCanceledException();
         }
@@ -62,7 +63,7 @@ internal static class MenuActions
     {
         var single = archives.Length == 1;
         using var dialog = new ExtractDialog(single ? ArchiveNames.FolderFor(archives[0]) : Path.GetDirectoryName(archives[0])!,
-            single ? $"\"{Path.GetFileName(archives[0])}\"" : $"{archives.Length} archives, each to its own folder");
+            single ? $"\"{Path.GetFileName(archives[0])}\"" : T($"{archives.Length:N0} archives, each to its own folder"));
         if (dialog.ShowOver(null) != DialogResult.OK) return;
         var destination = dialog.Destination;
         var done = Extract(archives, single ? _ => destination : FoldersFor(archives, destination), mergeSameFolder: true, dialog.Existing);
@@ -77,7 +78,7 @@ internal static class MenuActions
 
     /// <param name="existing">What to do with files that already exist; null asks as soon as there is one.</param>
     private static bool Extract(string[] archives, Func<string, string> folderFor, bool mergeSameFolder, ExistingFilePolicy? existing) =>
-        ForEach("Extracting", archives, (archive, password, window, progress, token) => ArchiveReader.Extract(
+        ForEach(T("Extracting"), archives, (archive, password, window, progress, token) => ArchiveReader.Extract(
             archive, folderFor(archive), password, null, existing ?? ExistingFilePolicy.KeepBoth, "", progress, token, mergeSameFolder,
             existing is not null ? null : file => (existing = window.Ask(owner => Messages.AskAboutExisting(owner, file))).Value));
 
@@ -91,7 +92,7 @@ internal static class MenuActions
         {
             var archive = archives[i];
             var name = Path.GetFileName(archive);
-            window.SetTitle(archives.Length == 1 ? $"{title} {name}" : $"{title} {name} ({i + 1} of {archives.Length})");
+            window.SetTitle(archives.Length == 1 ? $"{title} {name}" : T($"{title} {name} ({i + 1} of {archives.Length})"));
             var isFromBefore = password is not null;
             try
             {
@@ -99,7 +100,7 @@ internal static class MenuActions
                 if (!PasswordDialog.Retry(ref password, pw => { result = work(archive, pw, window, progress, token); return true; },
                         message =>
                         {
-                            if (isFromBefore) message = "This archive has another password than the one before, or it is damaged.";
+                            if (isFromBefore) message = T("This archive has another password than the one before, or it is damaged.");
                             isFromBefore = false;
                             return window.Ask(owner => PasswordDialog.Ask(owner, $"{name}\n\n{message}"));
                         }))

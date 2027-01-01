@@ -20,4 +20,11 @@ public static class BusyFile
             }
         }
     }
+
+    /// <summary>Deletes a temporary file. Failing is not worth an error, which would also hide why the work itself failed.</summary>
+    public static void DeleteTemporary(string path)
+    {
+        try { Retry(() => File.Delete(path)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* still in use after all that time */ }
+    }
 }

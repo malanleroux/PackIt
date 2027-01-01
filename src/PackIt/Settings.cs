@@ -25,5 +25,11 @@ internal static class Settings
         _ => !SystemInformation.HighContrast && Registry.GetValue(WindowsColours, "AppsUseLightTheme", 1) is 0,
     };
 
+    public static bool ShowPreview
+    {
+        get => Registry.GetValue(Key, nameof(ShowPreview), 0) is 1;
+        set => Registry.SetValue(Key, nameof(ShowPreview), value ? 1 : 0);
+    }
+
     public static void Delete() => Registry.CurrentUser.DeleteSubKeyTree(@"Software\PackIt", throwOnMissingSubKey: false);
 }

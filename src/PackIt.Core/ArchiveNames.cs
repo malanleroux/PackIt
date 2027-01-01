@@ -6,14 +6,15 @@ public static class ArchiveNames
     /// <summary>PackIt's own extension, which new files get unless the user chooses ".zip". Such a file is a normal zip with another name.</summary>
     public const string PackItExtension = ".packit";
 
-    public const string SevenZipExtension = ".7z", TarGzExtension = ".tar.gz";
+    public const string SevenZipExtension = ".7z", TarGzExtension = ".tar.gz", ProgramExtension = ".exe";
 
     /// <summary>The extensions of the files PackIt makes. The first is the default.</summary>
-    public static readonly string[] NewExtensions = [PackItExtension, ".zip", SevenZipExtension, TarGzExtension];
+    public static readonly string[] NewExtensions = [PackItExtension, ".zip", SevenZipExtension, TarGzExtension, ProgramExtension];
 
     /// <summary>The extensions of the files PackIt opens.</summary>
     public static readonly string[] Extensions =
-        [".zip", PackItExtension, ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".jar", ".nupkg"];
+        [".zip", PackItExtension, ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz", ".zst", ".tzst", ".lz", ".tlz", ".lzma", ".z",
+            ".iso", ".cab", ".jar", ".nupkg", ".001"];
 
     public static bool IsArchive(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
@@ -21,9 +22,9 @@ public static class ArchiveNames
     /// <param name="look">False leaves the disk alone, which may take long on a server. The name can then belong to an existing file.</param>
     public static string FolderFor(string archive, bool look = true)
     {
-        var name = Path.GetFileNameWithoutExtension(archive);
+        var name = Path.GetFileNameWithoutExtension(SplitFiles.WithoutNumber(archive));
         if (name.EndsWith(".tar", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
-        if (name.Length == 0) name = "Archive";
+        if (name.Length == 0) name = T("Archive");
         // Without an extension to remove, the folder would have the same name as the archive itself.
         return SafePath.MakeUnique(Path.Combine(Path.GetDirectoryName(archive)!, name), path => look && File.Exists(path));
     }
@@ -54,7 +55,7 @@ public static class ArchiveNames
         var name = files.Count > 1 ? Path.GetFileName(parent)
             : Path.GetFileNameWithoutExtension(first) is { Length: > 0 } stem && !(look && Directory.Exists(first)) ? stem
             : Path.GetFileName(first);
-        return Path.Combine(parent, (name.Length == 0 ? "Archive" : name) + extension);
+        return Path.Combine(parent, (name.Length == 0 ? T("Archive") : name) + extension);
     }
 
     /// <summary>Adds the extension to a typed name that lacks one, also after a date or version as in "Backup 2026.12.31".</summary>
