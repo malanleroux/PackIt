@@ -64,6 +64,16 @@ public sealed class CommandLineTests : IDisposable
     }
 
     [Fact]
+    public void A_split_archive_is_not_replaced()
+    {
+        Assert.Equal(Commands.Fine, Run("add", At("a.zip"), At("data/one.txt"), "--split", "64KB"));
+        var before = File.ReadAllBytes(At("a.zip.001"));
+        Assert.Equal(Commands.Failed, Run("add", At("a.zip"), At("data/two.log"), "--split", "64KB"));
+        Assert.Contains("a.zip.001", _problems.ToString());
+        Assert.Equal(before, File.ReadAllBytes(At("a.zip.001")));
+    }
+
+    [Fact]
     public void The_type_follows_the_name_and_packit_is_the_default()
     {
         Assert.Equal(Commands.Fine, Run("add", At("a"), At("data/*")));
@@ -238,5 +248,30 @@ public sealed class CommandLineOptionTests : IDisposable
         Option("tool 2", other).Enable();
         Option("tool 3").Refresh(); // the one in use still exists, so a second copy leaves it alone
         Assert.Equal(("tool 2", other), (File.ReadAllText(Tool), Option().Program));
+    }
+
+    [Fact]
+    public void A_command_that_is_still_running_is_not_in_the_way()
+    {
+        HashSet<string> Moved() => [.. Directory.GetFiles(Path.GetTempPath(), "PackIt-old-*.exe")];
+        var before = Moved();
+        Option().Enable();
+        // Windows lets nobody delete a program that is running, but it can be moved.
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), Tool, overwrite: true);
+        using var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Tool, "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
+        try
+        {
+            Option("tool 2").Enable();
+            Assert.Equal("tool 2", File.ReadAllText(Tool));
+            Option("tool 2").Disable();
+            Assert.False(Directory.Exists(Folder));
+        }
+        finally
+        {
+            Assert.False(running.HasExited);
+            running.Kill();
+            running.WaitForExit();
+            foreach (var file in Moved().Except(before)) BusyFile.DeleteTemporary(file);
+        }
     }
 }

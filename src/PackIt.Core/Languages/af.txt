@@ -43,7 +43,7 @@ The archive is damaged.
 = Die argief is beskadig.
 
 {0}: The checksum does not match, so at least one of the files in it is damaged.
-= {0}: Die kontrolesom klop nie, so ten minste een van die lêers daarin is beskadig.
+= {0}: Die kontrolesom klop nie, dus is ten minste een van die lêers daarin beskadig.
 
 The file is damaged, or it has another password.
 = Die lêer is beskadig, of dit het 'n ander wagwoord.
@@ -301,7 +301,7 @@ The files get the password of the archive.
 = Die lêers kry die wagwoord van die argief.
 
 This archive has no password, so the files cannot have one either.
-= Hierdie argief het geen wagwoord nie, so die lêers kan ook nie een hê nie.
+= Hierdie argief het geen wagwoord nie, dus kan die lêers ook nie een hê nie.
 
 A password also hides the file names.
 = 'n Wagwoord versteek ook die lêername.
@@ -388,7 +388,7 @@ Password required
 = &Wagwoord:
 
 Preparing...
-= Maak gereed...
+= Besig om voor te berei...
 
 Cancelling...
 = Besig om te kanselleer...
@@ -523,7 +523,7 @@ Rename
 = Hernoem
 
 Opening
-= Maak oop
+= Besig om oop te maak
 
 Search results in {0}
 = Soekresultate in {0}
@@ -547,7 +547,7 @@ Skipped: {0:N0}
 = Oorgeslaan: {0:N0}
 
 Extracting
-= Besig om uit te pak
+= Uitpak
 
 Copied. You can paste the files now, for example in File Explorer.
 = Gekopieer. Jy kan die lêers nou plak, byvoorbeeld in File Explorer.
@@ -592,7 +592,7 @@ Renaming
 = Besig om te hernoem
 
 Testing
-= Besig om te toets
+= Toets
 
 No problems found in {0:N0} file|No problems found in {0:N0} files
 = Geen probleme in {0:N0} lêer gevind nie|Geen probleme in {0:N0} lêers gevind nie
@@ -673,7 +673,7 @@ PackIt {0} is available. You have version {1}.
 = PackIt {0} is beskikbaar. Jy het weergawe {1}.
 
 Download PackIt-Setup.exe, close PackIt, and run the file.
-= Laai PackIt-Setup.exe af, maak PackIt toe, en begin die lêer.
+= Laai PackIt-Setup.exe af, maak PackIt toe, en voer die lêer uit.
 
 Download PackIt.exe, close PackIt, and replace the file you use now.
 = Laai PackIt.exe af, maak PackIt toe, en vervang die lêer wat jy nou gebruik.
@@ -835,7 +835,7 @@ This installs PackIt {0} for your own Windows account. It adds PackIt to the Sta
 = Dit installeer PackIt {0} vir jou eie Windows-rekening. Dit voeg PackIt by die Start-kieslys.
 
 PackIt is installed already. This replaces it by version {0}. Your options stay as they are.
-= PackIt is reeds geïnstalleer. Dit vervang dit met weergawe {0}. Jou opsies bly soos hulle is.
+= PackIt is reeds geïnstalleer. Hierdie installeerder vervang dit met weergawe {0}. Jou opsies bly soos hulle is.
 
 &Folder:
 = &Vouer:
@@ -865,4 +865,28 @@ GitHub did not answer in time.
 = GitHub het nie betyds geantwoord nie.
 
 GitHub did not tell the newest version.
-= GitHub het nie die nuutste weergawe gesê nie.
+= GitHub het nie die nuutste weergawe aangedui nie.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= 'n Deel van hierdie argief is so erg beskadig dat die name daarin nie gelees kan word nie. Lêers kan ontbreek, en 'n geredde lêer langs daardie deel kan beskadig wees.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Een van die geredde lêers is moontlik beskadig, maar hierdie soort argief sê nie watter een nie.
+
+PackIt cannot extract this special kind of file.
+= PackIt kan nie hierdie spesiale soort lêer uitpak nie.
+
+This is a link to {0}, which PackIt cannot make.
+= Dit is 'n skakel na {0}, wat PackIt nie kan maak nie.
+
+The mark at the end of this archive is not there, so files may be missing.
+= Die merk aan die einde van hierdie argief is nie daar nie, dus kan lêers ontbreek.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= Die lys van lêers aan die einde van hierdie argief is weg. As die argief te vroeg eindig, is lêers wat daarna gekom het verlore, en hulle name is nie bekend nie.
+
+Another program is using the clipboard. Try again.
+= 'n Ander program gebruik die knipbord. Probeer weer.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= 'n Ander program gebruik die lêers, dus kon {0} nie sy ou naam terugkry nie. Dit heet nou {1}.

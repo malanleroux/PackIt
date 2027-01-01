@@ -56,8 +56,10 @@ internal static class ZipRepair
         var start = output.Position;
         central.WriteTo(output);
         ZipMerger.WriteEnd(output, count, central.Length, start, []);
-        return new RepairResult((int)files, [.. lost.Where(l => !l.EndsWith('/') && !names.Contains(l)).Distinct()],
-            isUnchecked > 0 ? T("Files with a password could not be checked. Test the new archive to find out whether they are all right.") : null);
+        List<string> warnings = [];
+        if (known.Count == 0) warnings.Add(T("The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known."));
+        if (isUnchecked > 0) warnings.Add(T("Files with a password could not be checked. Test the new archive to find out whether they are all right."));
+        return new RepairResult((int)files, [.. lost.Where(l => !l.EndsWith('/') && !names.Contains(l)).Distinct()], warnings.Count == 0 ? null : string.Join(' ', warnings));
     }
 
     /// <summary>Looks for lists of files anywhere in the zip. Only those are believed that are right about at least one file.</summary>

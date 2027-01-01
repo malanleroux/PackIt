@@ -193,4 +193,53 @@ public sealed class RepairTests : ArchiveTests
         public override void SetLength(long value) => throw new NotSupportedException();
         protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
     }
+
+    /// <summary>Ten files in a tar, and where the header of the fourth is.</summary>
+    private int MakeTar()
+    {
+        using (var tar = new TarWriter(File.Create(At("a.tar")), TarEntryFormat.Ustar))
+            for (var i = 0; i < 10; i++) tar.WriteEntry(new UstarTarEntry(TarEntryType.RegularFile, $"f{i:D3}.txt") { DataStream = new MemoryStream(Contents(i)) });
+        return File.ReadAllBytes(At("a.tar")).AsSpan().IndexOf("f003.txt"u8);
+    }
+
+    [Theory]
+    [InlineData("one byte", 9), InlineData("zeros", 9), InlineData("more", 9), InlineData("cut", 3), InlineData("no end", 10)]
+    public void Damage_in_a_tar_is_never_silent(string kind, int saved)
+    {
+        var at = MakeTar();
+        AssertClean(ArchiveReader.Test(At("a.tar")));
+        Assert.Null(Repair("a.tar").Warning);
+        Damage("a.tar", b =>
+        {
+            switch (kind)
+            {
+                case "one byte": b[at] ^= 1; return b;
+                case "zeros": b.AsSpan(at, 512).Clear(); return b;
+                case "more": b.AsSpan(at - 2000, 2512).Fill(0xFF); return b;
+                case "cut": return b[..at];
+                default: return b[..(b.AsSpan().LastIndexOfAnyExcept((byte)0) / 512 * 512 + 512)];
+            }
+        });
+        Assert.Single(Problems());
+        var result = Repair("a.tar");
+        Assert.Equal(saved, result.Saved);
+        Assert.NotNull(result.Warning);
+        AssertClean(ArchiveReader.Test(At("new.tar")));
+
+        IReadOnlyList<string> Problems()
+        {
+            try { return ArchiveReader.Test(At("a.tar")).Errors; }
+            catch (ArchiveException ex) { return [ex.Message]; }
+        }
+    }
+
+    [Fact]
+    public void A_zip_without_its_list_says_that_more_may_be_lost()
+    {
+        Make(new ZipOptions());
+        Damage("a.zip", b => b[..b.AsSpan().IndexOf("b/three.txt"u8)]); // right after a whole file, and in the header of the next
+        var result = Repair();
+        Assert.Equal(2, result.Saved);
+        Assert.NotNull(result.Warning);
+    }
 }

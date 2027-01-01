@@ -43,7 +43,13 @@ internal static class Program
             Application.Run(window);
             SetColours();
         } while (window.Reopen);
-        TempFolders.Delete();
+        TempFolders.Delete(FilesOnClipboard(), TimeSpan.FromHours(1));
+    }
+
+    private static string[] FilesOnClipboard()
+    {
+        try { return ClipboardFiles.Get(); }
+        catch (ArchiveException) { return []; } // in use, so somebody is copying something else
     }
 
     private static void SetColours() => Application.SetColorMode(Settings.IsDark ? SystemColorMode.Dark : SystemColorMode.Classic);

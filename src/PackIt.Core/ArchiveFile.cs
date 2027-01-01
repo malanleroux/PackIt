@@ -10,12 +10,15 @@ internal sealed class ArchiveFile
     {
         Path = SplitFiles.FirstOfRar(path);
         _parts = SplitFiles.Find(path);
+        // With a new list, it is read like one in several files. That also keeps it from being changed.
+        if (_parts is null && SplitZip.HasMoreThanItSays(path)) _parts = [path];
         if (_parts is not null && !SplitFiles.IsPart(path)) _more = SplitZip.MakeDirectory(_parts);
     }
 
     /// <summary>The file that the user chose, or for a split RAR archive the first one.</summary>
     public string Path { get; }
 
+    /// <summary>Whether it cannot be read as one ordinary file.</summary>
     public bool IsSplit => _parts is not null;
 
     public string Name => System.IO.Path.GetFileName(Path);

@@ -38,10 +38,14 @@ internal sealed class CommandLine(RegistryKey environment, string folder, Func<S
         Directory.CreateDirectory(folder);
         if (!IsCurrent)
         {
-            var unfinished = _tool + ".new";
-            using (var from = tool())
-            using (var to = File.Create(unfinished)) from.CopyTo(to);
-            BusyFile.Retry(() => File.Move(unfinished, _tool, overwrite: true));
+            try
+            {
+                using (var from = tool())
+                using (var to = File.Create(Unfinished)) from.CopyTo(to);
+                RemoveTool();
+                BusyFile.Retry(() => File.Move(Unfinished, _tool));
+            }
+            finally { BusyFile.DeleteTemporary(Unfinished); }
         }
         File.WriteAllText(_owner, exePath);
         if (!Folders.Any(IsOurs)) SetFolders([.. Folders.SkipLast(Folders[^1].Length == 0 ? 1 : 0), folder]);
@@ -49,11 +53,23 @@ internal sealed class CommandLine(RegistryKey environment, string folder, Func<S
 
     public void Disable()
     {
+        // If this fails, the rest stays too, so that it can be tried again.
+        RemoveTool();
         if (Folders.Any(IsOurs)) SetFolders([.. Folders.Where(f => !IsOurs(f))]);
         if (!Directory.Exists(folder)) return;
-        BusyFile.Retry(() => File.Delete(_tool));
+        File.Delete(Unfinished);
         File.Delete(_owner);
         if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+    }
+
+    private string Unfinished => _tool + ".new";
+
+    /// <summary>While a command is still running, its program cannot be deleted, but it can be moved.</summary>
+    private void RemoveTool()
+    {
+        if (!File.Exists(_tool)) return;
+        try { BusyFile.Retry(() => File.Delete(_tool)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { File.Move(_tool, Path.Combine(Path.GetTempPath(), $"PackIt-old-{Guid.NewGuid():N}.exe")); }
     }
 
     /// <summary>After PackIt was replaced by a newer version or moved, does the same with the small program.</summary>

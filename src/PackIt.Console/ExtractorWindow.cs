@@ -300,7 +300,7 @@ internal sealed unsafe class ExtractorWindow
         public nint SmallIcon;
     }
 
-    [DllImport("user32", CharSet = CharSet.Unicode)] private static extern int MessageBox(nint owner, string text, string title, int kind);
+    [DllImport("user32", EntryPoint = "MessageBoxW", CharSet = CharSet.Unicode)] private static extern int MessageBox(nint owner, string text, string title, int kind);
     [DllImport("user32", EntryPoint = "RegisterClassExW")] private static extern short RegisterClassEx(WindowClass* kind);
     [DllImport("user32", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode)]
     private static extern nint CreateWindowEx(int extended, string kind, string text, int style, int x, int y, int width, int height, nint parent, nint id, nint module, nint data);

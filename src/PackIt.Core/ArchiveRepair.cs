@@ -45,6 +45,8 @@ public static class ArchiveRepair
             using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 128 * 1024);
             result = repair(file, output, tracker);
             if (result.Saved == 0) throw new ArchiveException(T("Nothing in this archive can be saved."));
+            output.Dispose();
+            ArchiveReader.CopyZoneIdentifier(path, temp);
         }, tracker);
         return result!;
     }

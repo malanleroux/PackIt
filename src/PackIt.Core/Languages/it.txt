@@ -235,7 +235,7 @@ Program (.exe): unpacks itself, for people without a zip program
 = &Tipo di file:
 
 Store (no compression)
-= Solo memorizza (nessuna compressione)
+= Solo archiviazione (nessuna compressione)
 
 Fast
 = Veloce
@@ -289,7 +289,7 @@ AES-256: strong
 = AES-256: forte
 
 AES-256: strong, but may not open in Windows Explorer
-= AES-256: forte, ma potrebbe non aprirsi in Esplora risorse
+= AES-256: forte, ma potrebbe non aprirsi in Esplora file
 
 ZipCrypto: weak, but a .zip with it opens everywhere
 = ZipCrypto: debole, ma uno .zip così si apre ovunque
@@ -490,7 +490,7 @@ Packed
 = Compresso
 
 Modified
-= Modificato
+= Ultima modifica
 
 Type
 = Tipo
@@ -607,7 +607,7 @@ You chose another program for .packit files earlier, and Windows keeps to that c
 = In precedenza hai scelto un altro programma per i file .packit, e Windows mantiene quella scelta.\n\nPer cambiarla, fai clic destro su un file .packit in Esplora file, scegli Apri con > Scegli un'altra app, poi PackIt e Sempre.
 
 {0:N0} file failed|{0:N0} files failed
-= {0:N0} file non riuscito|{0:N0} file non riusciti
+= Operazione non riuscita per {0:N0} file|Operazione non riuscita per {0:N0} file
 
 Ready
 = Pronto
@@ -661,7 +661,7 @@ Skip
 = {0} esiste già in {1}
 
 What should happen with files that are already there? Keep both gives the extracted ones a number.
-= Che cosa fare dei file già presenti? Conserva entrambi dà un numero a quelli estratti.
+= Che cosa fare dei file già presenti? "Conserva entrambi" dà un numero a quelli estratti.
 
 Open download page
 = Apri pagina di download
@@ -712,7 +712,7 @@ Show PackIt in the "&Send to" menu
 = Mostra PackIt nel menu "&Invia a"
 
 Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
-= Invia file a PackIt per comprimerli, o un archivio per aprirlo. Fai clic destro su dei file per trovare Invia a {0}.
+= Invia file a PackIt per comprimerli, o un archivio per aprirlo. Fai clic destro su dei file per trovare "Invia a" {0}.
 
 &Open .packit files with PackIt
 = &Apri i file .packit con PackIt
@@ -733,10 +733,10 @@ You have version {0}
 = Hai la versione {0}
 
 On
-= Attiva
+= Attivata
 
 Off
-= Disattiva
+= Disattivata
 
 System value
 = Valore di sistema
@@ -811,7 +811,7 @@ Repairing
 = {0:N0} file è stato salvato.|{0:N0} file sono stati salvati.
 
 {0:N0} file was damaged and is lost:|{0:N0} files were damaged and are lost:
-= {0:N0} file era danneggiato ed è perso:|{0:N0} file erano danneggiati e sono persi:
+= {0:N0} file era danneggiato ed è andato perso:|{0:N0} file erano danneggiati e sono andati persi:
 
 Pack files or open an archive with PackIt
 = Comprimi file o apri un archivio con PackIt
@@ -866,3 +866,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub non ha indicato l'ultima versione.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Una parte di questo archivio è così danneggiata che i nomi al suo interno non si possono leggere. Potrebbero mancare dei file, e un file salvato accanto a quella parte potrebbe essere danneggiato.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Uno dei file salvati potrebbe essere danneggiato, ma questo tipo di archivio non indica quale.
+
+PackIt cannot extract this special kind of file.
+= PackIt non può estrarre questo tipo particolare di file.
+
+This is a link to {0}, which PackIt cannot make.
+= Questo è un collegamento a {0}, che PackIt non può creare.
+
+The mark at the end of this archive is not there, so files may be missing.
+= Il segno alla fine di questo archivio non c'è, quindi potrebbero mancare dei file.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= L'elenco dei file alla fine di questo archivio non c'è più. Se l'archivio termina troppo presto, i file che venivano dopo sono persi e i loro nomi non sono noti.
+
+Another program is using the clipboard. Try again.
+= Un altro programma sta usando gli Appunti. Riprova.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Un altro programma sta usando i file, quindi {0} non ha potuto riavere il suo vecchio nome. Ora si chiama {1}.

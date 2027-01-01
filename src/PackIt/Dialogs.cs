@@ -9,6 +9,7 @@ internal abstract class RowDialog : Form
     {
         ColumnCount = 2, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill,
     };
+    private readonly FlowLayoutPanel _buttons = new() { AutoSize = true, Anchor = AnchorStyles.Right, WrapContents = false, Margin = new Padding(0, 10, 0, 0) };
     protected readonly Button Ok = new() { AutoSize = true, DialogResult = DialogResult.OK };
 
     protected RowDialog(string title, string okText = "OK")
@@ -59,12 +60,36 @@ internal abstract class RowDialog : Form
     /// <summary>Adds the buttons, from left to right. Escape presses the last one.</summary>
     protected void Finish(Button enter, params Button[] buttons)
     {
-        var panel = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Right, WrapContents = false, Margin = new Padding(0, 10, 0, 0) };
-        panel.Controls.AddRange(buttons);
-        Wide(panel);
+        _buttons.Controls.AddRange(buttons);
+        Wide(_buttons);
         AcceptButton = enter;
         CancelButton = buttons[^1];
         ActiveControl = enter;
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitOn(Screen.FromControl(this).WorkingArea);
+    }
+
+    /// <summary>On a small screen with large letters, the rows scroll, so that the buttons stay in sight.</summary>
+    internal void FitOn(Rectangle screen)
+    {
+        if (Height <= screen.Height) return;
+        var (active, width, frame) = (ActiveControl, ClientSize.Width, Height - ClientSize.Height);
+        SuspendLayout();
+        (AutoSize, _table.Dock) = (false, DockStyle.None);
+        var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(_table.Padding.Left, 0, _table.Padding.Right, _table.Padding.Bottom) };
+        bottom.Controls.Add(_buttons);
+        var rows = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        rows.Controls.Add(_table);
+        Controls.Add(rows);
+        Controls.Add(bottom);
+        ClientSize = new Size(width + SystemInformation.VerticalScrollBarWidth, screen.Height - frame);
+        ResumeLayout();
+        Location = new Point(Math.Clamp(Left, screen.Left, Math.Max(screen.Left, screen.Right - Width)), screen.Top);
+        ActiveControl = active;
     }
 
     protected static Control WithButton(TextBox box, Action browse)

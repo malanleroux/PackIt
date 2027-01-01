@@ -135,10 +135,14 @@ Keep `THIRD-PARTY-NOTICES.md` with `PackIt.exe` if you pass it on; the setup fil
 - Split archives, and programs that unpack themselves, cannot be changed. Programs cannot be split or be larger than 4 GB, which is
   a limit of Windows.
 - 7z and RAR archives cannot be repaired. The files in them that are not damaged can still be extracted.
+- A link in a TAR archive becomes a copy of the file it points to. A link to a folder, or to something outside the archive, is left
+  out, and PackIt tells you so. The same goes for files that were packed with the `--sparse` option of `tar`.
 - Files that are spread over several CAB files cannot be extracted, nor can CABs with the rare Quantum compression.
 - Accented letters in the password of a `.packit` or `.zip` file can be a problem for other programs, because they disagree on how
   to write them. PackIt writes them as 7-Zip reads them, and reads all three ways that are in use.
 - Encrypted zips that use LZMA or other rare compression methods are not supported.
+- If you close PackIt within an hour after dragging or copying files out of an archive, the copies stay in the folder for temporary
+  files, so that they can still be pasted. They go the next time you open PackIt a day or more later, or when you uninstall it.
 - **Send to** can pass on about 32,000 characters of file paths, often around 200 files. With more, Windows does nothing and
   shows no message. The PackIt submenu has no such limit.
 - The PackIt submenu does not appear on drives. On Windows 11 it is under **Show more options**, because Windows only accepts

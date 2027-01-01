@@ -350,21 +350,18 @@ internal sealed class TarHeader
             return read;
         }
 
-        /// <summary>After damage: looks for the next header, which <see cref="Next"/> then returns. False if there is none.</summary>
+        /// <summary>After damage, or after what looked like the end: looks for the next header, which <see cref="Next"/> then returns. False if there is none.</summary>
         public bool FindNext()
         {
             (_ahead, _data, _padding) = (null, 0, 0);
-            try
+            while (true)
             {
-                while (ReadBlock() is { } block)
-                {
-                    if (IsEmpty(block) || !IsHeader(block)) continue;
-                    _ahead = block;
-                    return true;
-                }
+                var block = new byte[BlockSize];
+                if (tar.ReadAtLeast(block, BlockSize, throwOnEndOfStream: false) < BlockSize) return false;
+                if (IsEmpty(block) || !IsHeader(block)) continue;
+                _ahead = block;
+                return true;
             }
-            catch (Exception ex) when (ex is ArchiveException or InvalidDataException) { /* it ends here */ }
-            return false;
         }
 
         private void ReadAll(Span<byte> buffer)
@@ -384,6 +381,13 @@ internal sealed class TarHeader
         private void Skip()
         {
             var buffer = new byte[64 * 1024];
+            if (_data > buffer.Length && _ahead is null && tar.CanSeek)
+            {
+                // Reading all of a large tar only to list it would take long.
+                if (tar.Length - tar.Position < _data) throw Damaged.EndsTooEarly();
+                tar.Position += _data;
+                _data = 0;
+            }
             while (_data > 0) Read(buffer);
             // The last file may lack the zeros after it.
             if (_padding > 0 && tar.ReadAtLeast(buffer.AsSpan(0, _padding), _padding, throwOnEndOfStream: false) is > 0 and var read && read < _padding) throw Damaged.EndsTooEarly();

@@ -4,6 +4,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
+// This is also in the files that unpack themselves. See Program.cs of PackIt.Console.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace PackIt.Core;
 
 /// <summary>

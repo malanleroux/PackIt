@@ -11,12 +11,12 @@ public static class ArchiveReader
     {
         using var source = ArchiveSource.Open(archivePath, password, token);
         var items = new List<ArchiveItem>();
-        VisitAll(source, password, (item, _) =>
+        Guard(source, password, () => source.VisitList(item =>
         {
             token.ThrowIfCancellationRequested();
             items.Add(item);
             return true;
-        }, token);
+        }), token);
         token.ThrowIfCancellationRequested();
         return new ArchiveListing(source.Format, source.CanModify, items);
     }
@@ -27,7 +27,7 @@ public static class ArchiveReader
     {
         using var source = ArchiveSource.Open(archivePath, password, token);
         byte[]? result = null;
-        VisitAll(source, password, (item, open) =>
+        Guard(source, password, () => source.Visit((item, open) =>
         {
             token.ThrowIfCancellationRequested();
             if (item.IsDirectory || item.Path != path) return true;
@@ -46,11 +46,11 @@ public static class ArchiveReader
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { throw ArchiveSource.Translate(ex, item.IsEncrypted, password); }
             return false;
-        }, token);
+        }), token);
         return result ?? throw NotThere(path);
     }
 
-    internal static ArchiveException NotThere(string path) => new(T($"{path} is not in the archive."));
+    public static ArchiveException NotThere(string path) => new(T($"{path} is not in the archive."));
 
     /// <summary>Extracts everything, or only the items in <paramref name="paths"/> and anything beneath them.</summary>
     /// <param name="stripPrefix">Leading folder (for example "docs/") removed from extracted paths.</param>
@@ -140,10 +140,11 @@ public static class ArchiveReader
         }
     }
 
-    /// <summary>The chosen item that this path is, or that it is beneath.</summary>
+    /// <summary>The chosen item that this path is, or that it is beneath. A file that is chosen together with its folder stays in that folder.</summary>
     private static string ChosenPart(string path, HashSet<string> chosen)
     {
-        while (!chosen.Contains(path) && path.LastIndexOf('/') is > 0 and var slash) path = path[..slash];
+        for (var slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
+            if (chosen.Contains(path[..slash])) return path[..slash];
         return path;
     }
 
@@ -167,6 +168,7 @@ public static class ArchiveReader
         Process(archivePath, password, null, progress, token, null, (item, open, tracker) =>
         {
             if (item.IsDirectory) return false;
+            if (item.Problem is not null) return true; // it cannot be extracted, but that is no damage
             CopyVerified(item, open, Stream.Null, tracker);
             return true;
         });
@@ -181,7 +183,7 @@ public static class ArchiveReader
         if (string.IsNullOrEmpty(password) && items.Any(i => i.IsEncrypted && !i.IsDirectory))
             throw new ArchivePasswordException(T("This archive is password protected."));
         begin?.Invoke(items);
-        var tracker = new ProgressTracker(progress, items.Sum(i => i.Size), token);
+        var tracker = new ProgressTracker(progress, ArchiveItem.TotalSize(items), token);
         var errors = new List<string>();
         var (count, left) = (0, items.Count);
         var passwordIsRight = false; // known as soon as one encrypted file turned out to be intact
@@ -190,7 +192,7 @@ public static class ArchiveReader
         try
         {
             // What comes after the last item that is wanted is only worth reading if it can show damage.
-            if (left > 0) VisitAll(source, password, (item, open) => { Handle(item, open); return left > 0 || source.IsCheckedAtEnd; }, token);
+            if (left > 0) Guard(source, password, () => source.Visit((item, open) => { Handle(item, open); return left > 0 || source.IsCheckedAtEnd; }), token);
         }
         catch (ArchivePasswordException ex) when (passwordIsRight)
         {
@@ -203,6 +205,10 @@ public static class ArchiveReader
         catch (InvalidDataException)
         {
             errors.Add(T($"{Path.GetFileName(archivePath)}: The checksum does not match, so at least one of the files in it is damaged."));
+        }
+        catch (ArchiveException ex)
+        {
+            errors.Add($"{Path.GetFileName(archivePath)}: {ex.Message}");
         }
         return new OperationResult(count, 0, errors);
 
@@ -232,11 +238,11 @@ public static class ArchiveReader
         }
     }
 
-    private static void VisitAll(ArchiveSource source, string? password, Func<ArchiveItem, Func<Stream>, bool> visitor, CancellationToken token)
+    private static void Guard(ArchiveSource source, string? password, Action visit, CancellationToken token)
     {
         try
         {
-            source.Visit(visitor);
+            visit();
         }
         catch (Exception) when (token.IsCancellationRequested)
         {
@@ -286,6 +292,12 @@ public static class ArchiveReader
         if (!OperatingSystem.IsWindows()) return null;
         try { return File.ReadAllBytes(path + ":Zone.Identifier"); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { return null; }
+    }
+
+    /// <summary>For an archive that takes the place of another one.</summary>
+    internal static void CopyZoneIdentifier(string from, string to)
+    {
+        if (ReadZoneIdentifier(from) is { } zone) WriteZoneIdentifier(to, zone);
     }
 
     private static void WriteZoneIdentifier(string path, byte[] zone)

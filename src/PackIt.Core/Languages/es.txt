@@ -418,7 +418,7 @@ Drop files or folders here to pack them\n\nor drop an archive here to open it
 = Suelte aquí archivos o carpetas para comprimirlos\n\no suelte aquí un archivo comprimido para abrirlo
 
 Search in this archive
-= Buscar en este archivo
+= Buscar en este archivo comprimido
 
 New
 = Nuevo
@@ -457,7 +457,7 @@ Delete
 = Eliminar
 
 Delete the selection from the archive (Del)
-= Eliminar la selección del archivo comprimido (Del)
+= Eliminar la selección del archivo comprimido (Supr)
 
 Options
 = Opciones
@@ -475,7 +475,7 @@ Up
 = Subir
 
 Up one folder (Backspace)
-= Subir una carpeta (Backspace)
+= Subir una carpeta (Retroceso)
 
 Search (Ctrl+F)
 = Buscar (Ctrl+F)
@@ -553,7 +553,7 @@ Copied. You can paste the files now, for example in File Explorer.
 = Copiado. Ahora puede pegar los archivos, por ejemplo en el Explorador de archivos.
 
 Add to this archive
-= Añadir a este archivo
+= Añadir a este archivo comprimido
 
 Open or compress
 = Abrir o comprimir
@@ -643,7 +643,7 @@ Compressing
 = {0} {1} ({2} de {3})
 
 This archive has another password than the one before, or it is damaged.
-= Este archivo comprimido tiene otra contraseña que el anterior, o está dañado.
+= Este archivo comprimido tiene una contraseña distinta de la del anterior, o está dañado.
 
 ...and {0:N0} more
 = ...y {0:N0} más
@@ -866,3 +866,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub no indicó la última versión.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Una parte de este archivo comprimido está tan dañada que no se pueden leer los nombres que contiene. Pueden faltar archivos, y un archivo salvado junto a esa parte puede estar dañado.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Uno de los archivos salvados puede estar dañado, pero este tipo de archivo comprimido no indica cuál.
+
+PackIt cannot extract this special kind of file.
+= PackIt no puede extraer este tipo especial de archivo.
+
+This is a link to {0}, which PackIt cannot make.
+= Esto es un enlace a {0}, que PackIt no puede crear.
+
+The mark at the end of this archive is not there, so files may be missing.
+= Falta la marca al final de este archivo comprimido, así que pueden faltar archivos.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= La lista de archivos al final de este archivo comprimido ha desaparecido. Si el archivo comprimido termina demasiado pronto, los archivos que venían después se han perdido y no se conocen sus nombres.
+
+Another program is using the clipboard. Try again.
+= Otro programa está usando el portapapeles. Inténtelo de nuevo.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Otro programa está usando los archivos, así que {0} no pudo recuperar su nombre anterior. Ahora se llama {1}.

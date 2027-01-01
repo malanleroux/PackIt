@@ -118,10 +118,10 @@ The archive is damaged: it ends too early.
 = L'archive est endommagée : elle se termine trop tôt.
 
 Windows does not allow this name. It cannot be empty, end with a dot or a space, or contain any of these characters: \ / : * ? " < > |
-= Windows n'autorise pas ce nom. Il ne peut pas être vide, se terminer par un point ou une espace, ni contenir un de ces caractères : \ / : * ? " < > |
+= Windows n'autorise pas ce nom. Il ne peut pas être vide, se terminer par un point ou un espace, ni contenir un de ces caractères : \ / : * ? " < > |
 
 Windows cannot start programs of more than 4 GB. Choose another type of archive.
-= Windows ne peut pas lancer de programmes de plus de 4 Go. Choisissez un autre type d'archive.
+= Windows ne peut pas lancer de programmes de plus de 4 GB. Choisissez un autre type d'archive.
 
 This .7z file uses a feature that PackIt cannot change. You can extract it and make a new one.
 = Ce fichier .7z utilise une fonction que PackIt ne peut pas modifier. Vous pouvez l'extraire et en créer un nouveau.
@@ -292,7 +292,7 @@ AES-256: strong, but may not open in Windows Explorer
 = AES-256 : fort, mais peut ne pas s'ouvrir dans l'Explorateur
 
 ZipCrypto: weak, but a .zip with it opens everywhere
-= ZipCrypto : faible, mais un .zip s'ouvre ainsi partout
+= ZipCrypto : faible, mais un .zip ainsi protégé s'ouvre partout
 
 This file type cannot have a password.
 = Ce type de fichier ne peut pas avoir de mot de passe.
@@ -307,7 +307,7 @@ A password also hides the file names.
 = Un mot de passe cache aussi les noms des fichiers.
 
 Some other programs only accept passwords of plain letters, digits and signs.
-= Certains autres programmes n'acceptent que les lettres sans accent, les chiffres et les signes simples.
+= Certains autres programmes n'acceptent que les mots de passe composés de lettres sans accent, de chiffres et de signes simples.
 
 File names stay visible even when a password is set.
 = Les noms des fichiers restent visibles même avec un mot de passe.
@@ -364,7 +364,7 @@ Keep both files
 = Conserver les deux fichiers
 
 Extracting {0}
-= Extraction de {0}
+= À extraire : {0}
 
 Extract &to:
 = Extraire &vers :
@@ -457,7 +457,7 @@ Delete
 = Supprimer
 
 Delete the selection from the archive (Del)
-= Supprimer la sélection de l'archive (Del)
+= Supprimer la sélection de l'archive (Suppr)
 
 Options
 = Options
@@ -475,7 +475,7 @@ Up
 = Monter
 
 Up one folder (Backspace)
-= Monter d'un dossier (Backspace)
+= Monter d'un dossier (Retour arrière)
 
 Search (Ctrl+F)
 = Rechercher (Ctrl+F)
@@ -724,7 +724,7 @@ Let me use PackIt in a &terminal
 = Utiliser PackIt dans un &terminal
 
 Type packit in a new terminal window to see what it can do. For scripts, and for people who like to type.
-= Tapez packit dans une nouvelle fenêtre de terminal pour voir ce qu'il sait faire. Pour les scripts et pour ceux qui aiment taper.
+= Tapez packit dans une nouvelle fenêtre de terminal pour voir ce qu'il sait faire. Pour les scripts et pour ceux qui préfèrent le clavier.
 
 Tell me when there is a &new version
 = Me prévenir quand il y a une &nouvelle version
@@ -866,3 +866,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub n'a pas indiqué la dernière version.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Une partie de cette archive est si endommagée que les noms qu'elle contient ne peuvent pas être lus. Des fichiers peuvent manquer, et un fichier sauvé à côté de cette partie peut être endommagé.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Un des fichiers sauvés est peut-être endommagé, mais ce type d'archive n'indique pas lequel.
+
+PackIt cannot extract this special kind of file.
+= PackIt ne peut pas extraire ce type de fichier particulier.
+
+This is a link to {0}, which PackIt cannot make.
+= Ceci est un lien vers {0}, que PackIt ne peut pas créer.
+
+The mark at the end of this archive is not there, so files may be missing.
+= La marque à la fin de cette archive est absente, il peut donc manquer des fichiers.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= La liste des fichiers à la fin de cette archive a disparu. Si l'archive se termine trop tôt, les fichiers qui venaient après sont perdus, et leurs noms sont inconnus.
+
+Another program is using the clipboard. Try again.
+= Un autre programme utilise le presse-papiers. Réessayez.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Un autre programme utilise les fichiers, {0} n'a donc pas pu retrouver son ancien nom. Il s'appelle maintenant {1}.

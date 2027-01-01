@@ -181,7 +181,7 @@ internal sealed class MainForm : Form
             _commandLine.Refresh();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException) { /* the menus are only a convenience */ }
-        Task.Run(TempFolders.DeleteOld);
+        Task.Run(() => TempFolders.DeleteOld());
         LookForUpdate();
         if (archive is not null) Guard(() => Load_(archive));
     }
@@ -220,7 +220,7 @@ internal sealed class MainForm : Form
             _ when isTyping => null,
             Keys.Control | Keys.E when _extract.Enabled => Extract,
             Keys.Control | Keys.C when _list.SelectedIndices.Count > 0 => CopySelected,
-            Keys.Control | Keys.V when Clipboard.ContainsFileDropList() => Paste,
+            Keys.Control | Keys.V when ClipboardFiles.Any => Paste,
             Keys.Control | Keys.Shift | Keys.N when CanChange => MakeFolder,
             Keys.F2 when CanChange => StartRenaming,
             Keys.Delete when _delete.Enabled => DeleteSelected,
@@ -251,7 +251,7 @@ internal sealed class MainForm : Form
         if (rows.Count == 0)
         {
             Add(T("New folder..."), MakeFolder, "Ctrl+Shift+N");
-            if (Clipboard.ContainsFileDropList()) Add(T("Paste"), Paste, "Ctrl+V");
+            if (ClipboardFiles.Any) Add(T("Paste"), Paste, "Ctrl+V");
         }
         if (rows.Count == 1) Add(T("Rename"), StartRenaming, "F2");
         if (rows.Count > 0) Add(T("Delete"), DeleteSelected, "Del");
@@ -312,7 +312,7 @@ internal sealed class MainForm : Form
     {
         var (icon, type) = _icons.Get(row.Name, row.IsFolder);
         return new ListViewItem([row.Name, row.IsFolder ? "" : FormatSize(row.Size), row.IsFolder || row.Packed == 0 ? "" : FormatSize(row.Packed),
-            row.Modified?.ToString("g") ?? "", type, row.Method, row.Folder.Replace("/", " › ")]) { ImageIndex = _icons.Images.Images.IndexOfKey(icon) };
+            FormatTime(row.Modified), type, row.Method, row.Folder.Replace("/", " › ")]) { ImageIndex = _icons.Images.Images.IndexOfKey(icon) };
     }
 
     /// <summary>Results come from different folders, so then there is a column that tells from which.</summary>
@@ -372,9 +372,15 @@ internal sealed class MainForm : Form
 
         var temp = TempFolders.Make();
         var result = RunExtract(temp, [row.Path], ExistingFilePolicy.Overwrite);
-        if (result is null) return;
-        if (result.Errors.Count > 0) { ShowResult(result, ""); return; }
-        var file = Directory.EnumerateFiles(temp).First();
+        if (result is null or { Errors.Count: > 0 })
+        {
+            TempFolders.Discard(temp);
+            if (result is not null) ShowResult(result, "");
+            return;
+        }
+        var file = Directory.EnumerateFiles(temp).FirstOrDefault()
+            // Another program changed the archive, or a virus scanner took the file away.
+            ?? throw (result.Processed == 0 ? ArchiveReader.NotThere(row.Path) : new FileNotFoundException(T($"File not found: {row.Name}")));
         // Edits to this copy are not written back, so make that obvious.
         File.SetAttributes(file, FileAttributes.ReadOnly);
         TempFolders.Remember(temp);
@@ -528,7 +534,9 @@ internal sealed class MainForm : Form
     /// <summary>Extracts to a temporary folder, for another program to take from there. Returns false if there is nothing to take.</summary>
     private bool MakeCopies(List<Row> rows, string folder)
     {
-        var result = RunExtract(folder, [.. rows.Select(r => r.Path)], ExistingFilePolicy.KeepBoth);
+        OperationResult? result = null;
+        try { result = RunExtract(folder, [.. rows.Select(r => r.Path)], ExistingFilePolicy.KeepBoth); }
+        finally { if (result is null) TempFolders.Discard(folder); }
         if (result is null) return false;
         TempFolders.Remember(folder);
         if (result.Errors.Count > 0) BeginInvoke(() => ShowResult(result, ""));
@@ -539,11 +547,15 @@ internal sealed class MainForm : Form
     {
         var folder = TempFolders.Make(forDragging: true);
         if (!MakeCopies(SelectedRows(), folder)) return;
-        Clipboard.SetFileDropList([.. Directory.GetFileSystemEntries(folder)]);
+        try { ClipboardFiles.Set(Directory.GetFileSystemEntries(folder)); }
+        catch { TempFolders.Discard(folder); throw; }
         _status.Text = T("Copied. You can paste the files now, for example in File Explorer.");
     }
 
-    private void Paste() => HandleDrop([.. Clipboard.GetFileDropList().Cast<string>()]);
+    private void Paste()
+    {
+        if (ClipboardFiles.Get() is { Length: > 0 } files) HandleDrop(files);
+    }
 
     // ---- Changing the archive ----
 
@@ -591,8 +603,11 @@ internal sealed class MainForm : Form
     {
         using var dialog = new ZipDialog(_listing!, files);
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        var (path, folder, options) = (_archive!, _folder, dialog.Options);
-        if (Change(T("Adding"), (pw, p, t) => ZipBuilder.Add(path, files, folder, options, p, t, pw))) Load_(path, options.Password ?? _password);
+        // While results are shown, nobody can see which folder this is, so they go to the top.
+        var (path, folder, options) = (_archive!, _found.Length > 0 ? "" : _folder, dialog.Options);
+        if (!Change(T("Adding"), (pw, p, t) => ZipBuilder.Add(path, files, folder, options, p, t, pw))) return;
+        (_search.Text, _found, _folder) = ("", "", folder);
+        Load_(path, options.Password ?? _password);
     }
 
     private void DeleteSelected()
@@ -607,7 +622,7 @@ internal sealed class MainForm : Form
 
     private void MakeFolder()
     {
-        // While results are shown, nobody can see which folder this is, so it goes to the top.
+        // As with adding files.
         var (archive, parent) = (_archive!, _found.Length > 0 ? "" : _folder);
         var taken = Rows.InFolder(_listing!.Items, parent).Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (NameDialog.Ask(this, T("New folder"), SafePath.MakeUnique(T("New folder"), taken.Contains)) is not { } name) return;
@@ -646,8 +661,28 @@ internal sealed class MainForm : Form
     }
 
     /// <summary>Changes the archive, and asks for its password if that takes one. Returns false if the user gave up.</summary>
-    private bool Change(string title, Action<string?, IProgress<ProgressInfo>, CancellationToken> work) =>
-        PasswordDialog.Retry(ref _password, pw => ProgressDialog.Run(this, title, (progress, token) => work(pw, progress, token)), AskPassword);
+    private bool Change(string title, Action<string?, IProgress<ProgressInfo>, CancellationToken> work)
+    {
+        // While the preview reads the archive, it cannot be replaced.
+        var reading = _preview.Stop();
+        var isDone = false;
+        try
+        {
+            return isDone = PasswordDialog.Retry(ref _password, pw => ProgressDialog.Run(this, title, (progress, token) =>
+            {
+                reading.Wait(token);
+                work(pw, progress, token);
+            }), AskPassword);
+        }
+        finally
+        {
+            if (!isDone)
+            {
+                _previewed = null;
+                ShowPreview();
+            }
+        }
+    }
 
     private void TestArchive()
     {
@@ -775,12 +810,18 @@ internal sealed class MainForm : Form
             selected > 0 ? T($"Selected: {selected:N0}") : "",
             _found.Length > 0 ? T($"Found: {_rows.Count:N0}") : "",
             _listing.Format,
-            $"{T(files.Count, "{0:N0} file", "{0:N0} files")}, {FormatSize(files.Sum(f => f.Size))}",
+            $"{T(files.Count, "{0:N0} file", "{0:N0} files")}, {FormatSize(ArchiveItem.TotalSize(files))}",
             files.Any(f => f.IsEncrypted) ? T("password protected") : "",
             CanChange ? "" : T("cannot be changed"),
         ];
         _status.Text = string.Join("   |   ", parts.Where(p => p.Length > 0));
         ShowPreview();
+    }
+
+    private static string FormatTime(DateTime? time)
+    {
+        try { return time?.ToString("g") ?? ""; }
+        catch (ArgumentOutOfRangeException) { return time!.Value.ToString("g", System.Globalization.CultureInfo.InvariantCulture); } // not every calendar goes that far
     }
 
     private static string FormatSize(long bytes)

@@ -100,7 +100,8 @@ internal static class ZipMerger
 
         var directory = ReadAt(file, start, (int)size);
         var headers = new List<(byte[] Header, long Offset)>();
-        for (var pos = 0; headers.Count < count;)
+        var pos = 0;
+        while (headers.Count < count)
         {
             if (pos + CentralSize > directory.Length || U32(directory, pos) != CentralSignature) throw Unsupported("its directory is damaged");
             var length = CentralSize + U16(directory, pos + 28) + U16(directory, pos + 30) + U16(directory, pos + 32);
@@ -109,6 +110,8 @@ internal static class ZipMerger
             headers.Add((header, GetOffset(header)));
             pos += length;
         }
+        // The rest would be lost.
+        if (pos + 4 <= directory.Length && U32(directory, pos) == CentralSignature) throw Unsupported("it has more files than it says");
 
         // Each entry's data runs until the next entry begins. That covers optional trailing data descriptors.
         var bounds = headers.Select(h => h.Offset).Append(start).Order().ToArray();

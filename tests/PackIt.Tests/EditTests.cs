@@ -159,4 +159,72 @@ public sealed class EditTests : ArchiveTests
         Assert.Equal($"{{a {{b}}.txt}} has {count:N0} lines", T($"{{{name}}} has {count:N0} lines"));
         Assert.Equal("100% {plain}", T("100% {plain}"));
     }
+
+    [Fact]
+    public void A_file_cannot_take_the_name_of_a_folder()
+    {
+        ZipBuilder.Create(At("a.zip"), [_data]);
+        File.WriteAllText(At("DATA2"), "");
+        Directory.CreateDirectory(At("other"));
+        File.WriteAllText(At("other/data"), "a file");
+        Assert.Contains("data", Assert.Throws<ArchiveException>(() => ZipBuilder.Add(At("a.zip"), [At("other/data")])).Message);
+        Assert.Throws<ArchiveException>(() => ZipBuilder.Add(At("a.zip"), [At("DATA2")], "data/hello.txt"));
+        ZipBuilder.Add(At("a.zip"), [At("DATA2")], "data");
+        AssertClean(ArchiveReader.Extract(At("a.zip"), At("out")));
+    }
+
+    [Theory]
+    [InlineData("a.zip"), InlineData("a.7z"), InlineData("a.tar.gz")]
+    public void A_downloaded_archive_stays_marked(string name)
+    {
+        const string mark = "[ZoneTransfer]\r\nZoneId=3\r\n";
+        ZipBuilder.Create(At(name), [_data]);
+        File.WriteAllText(At(name) + ":Zone.Identifier", mark);
+        ZipBuilder.Delete(At(name), ["data/hello.txt"]);
+        Assert.Equal(mark, File.ReadAllText(At(name) + ":Zone.Identifier"));
+    }
+
+    [Theory]
+    [InlineData("a.zip"), InlineData("a.7z"), InlineData("a.tar.gz")]
+    public void A_file_with_two_names_is_packed_whole(string name)
+    {
+        // Windows then still shows the old size in the list of the folder.
+        Directory.CreateDirectory(At("one"));
+        Directory.CreateDirectory(At("two"));
+        File.WriteAllText(At("one/log.txt"), "short");
+        Assert.True(CreateHardLink(At("two/log.txt"), At("one/log.txt"), 0));
+        File.AppendAllText(At("two/log.txt"), new string('x', 80_000));
+        ZipBuilder.Create(At(name), [At("one")]);
+        Assert.Equal(80_005, ArchiveReader.List(At(name)).Items.Single(i => !i.IsDirectory).Size);
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool CreateHardLink(string link, string file, nint reserved);
+
+    [Fact]
+    public void A_zip_with_more_files_than_it_can_count()
+    {
+        const int files = 70_000;
+        using (var zip = new System.IO.Compression.ZipArchive(File.Create(At("a.zip")), System.IO.Compression.ZipArchiveMode.Create))
+            for (var i = 0; i < files; i++) zip.CreateEntry($"{i}.txt", System.IO.Compression.CompressionLevel.NoCompression);
+        // Take away the second record, as if an old program had made it. The number in the other one starts again at zero.
+        var bytes = File.ReadAllBytes(At("a.zip"));
+        var (end64, end) = (bytes.AsSpan().LastIndexOf("PK\x6\x6"u8), bytes.Length - 22);
+        BitConverter.GetBytes((ushort)(files % 65536)).CopyTo(bytes, end + 8);
+        BitConverter.GetBytes((ushort)(files % 65536)).CopyTo(bytes, end + 10);
+        File.WriteAllBytes(At("a.zip"), [.. bytes[..end64], .. bytes[end..]]);
+
+        var listing = ArchiveReader.List(At("a.zip"));
+        Assert.Equal(files, listing.Items.Count);
+        Assert.False(listing.CanModify); // the rest would be lost
+        Assert.Throws<ArchiveException>(() => ZipBuilder.Delete(At("a.zip"), ["1.txt"]));
+    }
+
+    [Fact]
+    public void Sizes_that_cannot_be_true()
+    {
+        ForeignZip.Write(At("a.zip"), ["one", "two"]);
+        var items = ArchiveReader.List(At("a.zip")).Items.Select(i => i with { Size = long.MaxValue });
+        Assert.Equal(long.MaxValue, ArchiveItem.TotalSize(items));
+    }
 }

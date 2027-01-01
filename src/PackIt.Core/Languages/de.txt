@@ -28,7 +28,7 @@ Extracting...
 = {0} ist bereits vorhanden.\n\nDie vorhandenen Dateien ersetzen? Wenn Sie Nein wählen, bleiben beide erhalten.
 
 Stopped.
-= Angehalten.
+= Abgebrochen.
 
 Archive
 = Archiv
@@ -58,7 +58,7 @@ Checksum mismatch: the data is damaged.
 = {0} (repariert)
 
 PackIt cannot repair this type of archive. You can still extract it: the files that are not damaged come out.
-= PackIt kann diese Art von Archiv nicht reparieren. Sie können es trotzdem entpacken: Die unbeschädigten Dateien kommen heraus.
+= PackIt kann diese Art von Archiv nicht reparieren. Sie können es trotzdem entpacken: Die unbeschädigten Dateien bleiben dabei erhalten.
 
 Nothing in this archive can be saved.
 = In diesem Archiv lässt sich nichts retten.
@@ -220,7 +220,7 @@ PackIt (.packit): PackIt's own files
 = PackIt (.packit): PackIts eigene Dateien
 
 Zip (.zip): opens in any zip program
-= Zip (.zip): öffnet sich in jedem Zip-Programm
+= Zip (.zip): lässt sich mit jedem Zip-Programm öffnen
 
 7z (.7z): smallest, for 7-Zip and similar programs
 = 7z (.7z): am kleinsten, für 7-Zip und ähnliche Programme
@@ -280,7 +280,7 @@ Spli&t into files of:
 = In Dateien &teilen von je:
 
 Deflate: opens everywhere
-= Deflate: öffnet sich überall
+= Deflate: lässt sich überall öffnen
 
 Zstandard: smaller, but needs a newer program
 = Zstandard: kleiner, braucht aber ein neueres Programm
@@ -289,10 +289,10 @@ AES-256: strong
 = AES-256: stark
 
 AES-256: strong, but may not open in Windows Explorer
-= AES-256: stark, öffnet sich aber evtl. nicht im Windows-Explorer
+= AES-256: stark, lässt sich aber evtl. nicht im Windows-Explorer öffnen
 
 ZipCrypto: weak, but a .zip with it opens everywhere
-= ZipCrypto: schwach, aber eine .zip damit öffnet sich überall
+= ZipCrypto: schwach, aber eine .zip damit lässt sich überall öffnen
 
 This file type cannot have a password.
 = Dieser Dateityp kann kein Passwort haben.
@@ -364,7 +364,7 @@ Keep both files
 = Beide Dateien behalten
 
 Extracting {0}
-= {0} wird entpackt
+= Zu entpacken: {0}
 
 Extract &to:
 = Entpacken &nach:
@@ -433,10 +433,10 @@ Open
 = Öffnen
 
 Open an archive (Ctrl+O)
-= Ein Archiv öffnen (Ctrl+O)
+= Ein Archiv öffnen (Strg+O)
 
 Extract the selection, or everything (Ctrl+E)
-= Auswahl oder alles entpacken (Ctrl+E)
+= Auswahl oder alles entpacken (Strg+E)
 
 Files...
 = Dateien...
@@ -457,7 +457,7 @@ Delete
 = Löschen
 
 Delete the selection from the archive (Del)
-= Die Auswahl aus dem Archiv löschen (Del)
+= Die Auswahl aus dem Archiv löschen (Entf)
 
 Options
 = Optionen
@@ -469,16 +469,16 @@ Preview
 = Vorschau
 
 Show the selected picture or text beside the list
-= Das gewählte Bild oder den Text neben der Liste zeigen
+= Das ausgewählte Bild oder den ausgewählten Text neben der Liste anzeigen
 
 Up
 = Nach oben
 
 Up one folder (Backspace)
-= Einen Ordner nach oben (Backspace)
+= Einen Ordner nach oben (Rücktaste)
 
 Search (Ctrl+F)
-= Suchen (Ctrl+F)
+= Suchen (Strg+F)
 
 Name
 = Name
@@ -502,7 +502,7 @@ PackIt {0} is available
 = PackIt {0} ist verfügbar
 
 Show in its folder
-= In seinem Ordner zeigen
+= In seinem Ordner anzeigen
 
 Extract...
 = Entpacken...
@@ -547,7 +547,7 @@ Skipped: {0:N0}
 = Übersprungen: {0:N0}
 
 Extracting
-= Wird entpackt
+= Entpacken
 
 Copied. You can paste the files now, for example in File Explorer.
 = Kopiert. Sie können die Dateien jetzt einfügen, zum Beispiel im Explorer.
@@ -592,7 +592,7 @@ Renaming
 = Wird umbenannt
 
 Testing
-= Wird getestet
+= Testen
 
 No problems found in {0:N0} file|No problems found in {0:N0} files
 = Keine Probleme in {0:N0} Datei gefunden|Keine Probleme in {0:N0} Dateien gefunden
@@ -661,7 +661,7 @@ Skip
 = {0} ist in {1} bereits vorhanden
 
 What should happen with files that are already there? Keep both gives the extracted ones a number.
-= Was soll mit bereits vorhandenen Dateien geschehen? Beide behalten gibt den entpackten eine Nummer.
+= Was soll mit bereits vorhandenen Dateien geschehen? "Beide behalten" gibt den entpackten Dateien eine Nummer.
 
 Open download page
 = Downloadseite öffnen
@@ -697,19 +697,19 @@ in the menu
 = im Menü
 
 Show PackIt in the &right-click menu
-= PackIt im &Rechtsklick-Menü zeigen
+= PackIt im &Rechtsklick-Menü anzeigen
 
 Open, extract, test and make archives in File Explorer. Right-click files or folders to find it {0}.
 = Archive im Explorer öffnen, entpacken, testen und erstellen. Klicken Sie mit der rechten Maustaste auf Dateien oder Ordner, um es {0} zu finden.
 
 Show "&Un-PackIt" when dragging with the right mouse button
-= "&Un-PackIt" beim Ziehen mit der rechten Maustaste zeigen
+= "&Un-PackIt" beim Ziehen mit der rechten Maustaste anzeigen
 
 Drag an archive to a folder with the right mouse button, let go, and choose Un-PackIt to extract it there.
 = Ziehen Sie ein Archiv mit der rechten Maustaste auf einen Ordner, lassen Sie los, und wählen Sie Un-PackIt, um es dort zu entpacken.
 
 Show PackIt in the "&Send to" menu
-= PackIt im Menü "&Senden an" zeigen
+= PackIt im Menü "&Senden an" anzeigen
 
 Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
 = Senden Sie Dateien an PackIt, um sie zu packen, oder ein Archiv, um es zu öffnen. Klicken Sie mit der rechten Maustaste auf Dateien, um Senden an {0} zu finden.
@@ -772,7 +772,7 @@ Could not reach GitHub. Try again later.
 = (Diese Datei ist leer)
 
 (The rest is not shown)
-= (Der Rest wird nicht gezeigt)
+= (Der Rest wird nicht angezeigt)
 
 Preview of the text
 = Vorschau des Textes
@@ -790,7 +790,7 @@ This file is protected. Open or extract it to enter the password.
 = Diese Datei ist geschützt. Öffnen oder entpacken Sie sie, um das Passwort einzugeben.
 
 This picture cannot be shown
-= Dieses Bild kann nicht gezeigt werden
+= Dieses Bild kann nicht angezeigt werden
 
 This picture is too large for a preview
 = Dieses Bild ist zu groß für eine Vorschau
@@ -866,3 +866,27 @@ GitHub did not answer in time.
 
 GitHub did not tell the newest version.
 = GitHub hat die neueste Version nicht genannt.
+
+A part of this archive is damaged so badly that the names in it cannot be read. Files may be missing, and a saved file beside that part may be damaged.
+= Ein Teil dieses Archivs ist so stark beschädigt, dass die Namen darin nicht gelesen werden können. Es können Dateien fehlen, und eine gerettete Datei neben diesem Teil kann beschädigt sein.
+
+One of the saved files may be damaged, but this type of archive does not tell which.
+= Eine der geretteten Dateien ist möglicherweise beschädigt, aber diese Art von Archiv verrät nicht, welche.
+
+PackIt cannot extract this special kind of file.
+= PackIt kann diese besondere Art von Datei nicht entpacken.
+
+This is a link to {0}, which PackIt cannot make.
+= Dies ist eine Verknüpfung mit {0}, die PackIt nicht anlegen kann.
+
+The mark at the end of this archive is not there, so files may be missing.
+= Die Markierung am Ende dieses Archivs fehlt, daher können Dateien fehlen.
+
+The list of files at the end of this archive is gone. If the archive ends too early, files that came after that are lost, and their names are not known.
+= Die Dateiliste am Ende dieses Archivs ist weg. Falls das Archiv zu früh endet, sind die Dateien danach verloren, und ihre Namen sind nicht bekannt.
+
+Another program is using the clipboard. Try again.
+= Ein anderes Programm verwendet die Zwischenablage. Versuchen Sie es noch einmal.
+
+Another program is using the files, so {0} could not get its old name back. It is now called {1}.
+= Ein anderes Programm verwendet die Dateien, daher konnte {0} den alten Namen nicht zurückbekommen. Die Datei heißt jetzt {1}.
