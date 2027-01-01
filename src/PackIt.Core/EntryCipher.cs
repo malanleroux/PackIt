@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace PackIt.Core;
 
@@ -30,7 +29,7 @@ internal sealed class AesCipher : EntryCipher
     private int _used = Batch;
 
     /// <summary>Encrypts with a key of 256 bits.</summary>
-    public AesCipher(string password) : this(Encoding.ASCII.GetBytes(password), RandomNumberGenerator.GetBytes(16)) { }
+    public AesCipher(byte[] password) : this(password, RandomNumberGenerator.GetBytes(16)) { }
 
     /// <param name="salt">Half as long as the key.</param>
     public AesCipher(byte[] password, byte[] salt)

@@ -2,29 +2,32 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Versioning;
 using System.Text;
+using PackIt.Core;
 
 namespace PackIt;
 
-/// <summary>Reads and writes the .lnk files of Windows.</summary>
+/// <summary>Reads, writes and deletes the .lnk files of Windows. Virus scanners look at new ones, so this waits for them.</summary>
 [SupportedOSPlatform("windows")]
 internal static class Shortcut
 {
-    public static void Save(string shortcut, string program, string arguments, string description) => Use(link =>
+    public static void Save(string shortcut, string program, string arguments, string description) => BusyFile.Retry(() => Use(link =>
     {
         link.SetPath(program);
         link.SetArguments(arguments);
         link.SetDescription(description);
         ((IPersistFile)link).Save(shortcut, true);
-    });
+    }));
+
+    public static void Delete(string shortcut) => BusyFile.Retry(() => File.Delete(shortcut));
 
     public static string TargetOf(string shortcut)
     {
         var path = new StringBuilder(1024);
-        Use(link =>
+        BusyFile.Retry(() => Use(link =>
         {
             ((IPersistFile)link).Load(shortcut, 0);
             link.GetPath(path, path.Capacity, 0, 0);
-        });
+        }));
         return path.ToString();
     }
 

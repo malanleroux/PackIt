@@ -1,0 +1,868 @@
+# Afrikaans. docs/TRANSLATING.md explains this file.
+
+Extract the files to:
+= Pak die lêers uit na:
+
+Browse...
+= Blaai...
+
+Password:
+= Wagwoord:
+
+Extract
+= Pak uit
+
+Cancel
+= Kanselleer
+
+Choose a folder.
+= Kies 'n vouer.
+
+Type the password.
+= Tik die wagwoord in.
+
+Extracting...
+= Besig om uit te pak...
+
+{0} already exists.\n\nReplace the files that are there already? If you choose No, both are kept.
+= {0} bestaan reeds.\n\nVervang die lêers wat reeds daar is? As jy Nee kies, word albei behou.
+
+Stopped.
+= Gestop.
+
+Archive
+= Argief
+
+This archive is password protected.
+= Hierdie argief word deur 'n wagwoord beskerm.
+
+{0} is not in the archive.
+= {0} is nie in die argief nie.
+
+The archive is damaged.
+= Die argief is beskadig.
+
+{0}: The checksum does not match, so at least one of the files in it is damaged.
+= {0}: Die kontrolesom klop nie, so ten minste een van die lêers daarin is beskadig.
+
+The file is damaged, or it has another password.
+= Die lêer is beskadig, of dit het 'n ander wagwoord.
+
+The password is wrong, or the archive is damaged.
+= Die wagwoord is verkeerd, of die argief is beskadig.
+
+Checksum mismatch: the data is damaged.
+= Die kontrolesom klop nie: die data is beskadig.
+
+{0} (repaired)
+= {0} (herstel)
+
+PackIt cannot repair this type of archive. You can still extract it: the files that are not damaged come out.
+= PackIt kan nie hierdie soort argief herstel nie. Jy kan dit steeds uitpak: die lêers wat nie beskadig is nie, kom uit.
+
+Nothing in this archive can be saved.
+= Niks in hierdie argief kan gered word nie.
+
+This type of archive cannot have a password.
+= Hierdie soort argief kan nie 'n wagwoord hê nie.
+
+This file is empty or too small to be an archive.
+= Hierdie lêer is leeg of te klein om 'n argief te wees.
+
+This is not an archive, or PackIt does not know its type.
+= Hierdie is nie 'n argief nie, of PackIt ken nie die soort nie.
+
+This compression or encryption method is not supported. ({0})
+= Hierdie metode van kompressie of enkripsie word nie ondersteun nie. ({0})
+
+The archive is not complete. If it consists of several files, all of them have to be in the same folder.
+= Die argief is nie volledig nie. As dit uit verskeie lêers bestaan, moet almal in dieselfde vouer wees.
+
+The archive is damaged or its format is not supported.
+= Die argief is beskadig of die formaat word nie ondersteun nie.
+
+This file is spread over several CAB files, which PackIt cannot put together.
+= Hierdie lêer is oor verskeie CAB-lêers versprei, en PackIt kan dit nie saamvoeg nie.
+
+{0} became smaller while it was being compressed. Try again when no other program is changing it.
+= {0} het kleiner geword terwyl dit saamgepers is. Probeer weer wanneer geen ander program dit verander nie.
+
+Open archive
+= Maak argief oop
+
+Extract files...
+= Pak lêers uit...
+
+Extract Here
+= Pak hier uit
+
+Extract to "{0}\"
+= Pak uit na "{0}\"
+
+Extract each to its own folder
+= Pak elkeen in sy eie vouer uit
+
+Test archive
+= Toets argief
+
+Test archives
+= Toets argiewe
+
+Add to archive...
+= Voeg by argief...
+
+Add to "{0}"
+= Voeg by "{0}"
+
+The archive is damaged: it ends too early.
+= Die argief is beskadig: dit eindig te vroeg.
+
+Windows does not allow this name. It cannot be empty, end with a dot or a space, or contain any of these characters: \ / : * ? " < > |
+= Windows laat nie hierdie naam toe nie. Dit mag nie leeg wees, met 'n punt of spasie eindig, of enige van hierdie karakters bevat nie: \ / : * ? " < > |
+
+Windows cannot start programs of more than 4 GB. Choose another type of archive.
+= Windows kan nie programme van meer as 4 GB begin nie. Kies 'n ander soort argief.
+
+This .7z file uses a feature that PackIt cannot change. You can extract it and make a new one.
+= Hierdie .7z-lêer gebruik 'n funksie wat PackIt nie kan verander nie. Jy kan dit uitpak en 'n nuwe een maak.
+
+A .7z file without a password cannot get one afterwards. Make a new archive instead.
+= 'n .7z-lêer sonder 'n wagwoord kan nie later een kry nie. Maak eerder 'n nuwe argief.
+
+{0} is missing. All parts of this archive have to be in the same folder.
+= {0} ontbreek. Al die dele van hierdie argief moet in dieselfde vouer wees.
+
+That would give more than {0} files. Choose a larger size for the parts.
+= Dit sou meer as {0} lêers gee. Kies 'n groter grootte vir die dele.
+
+This .tar file uses a feature that PackIt cannot change. You can extract it and make a new one.
+= Hierdie .tar-lêer gebruik 'n funksie wat PackIt nie kan verander nie. Jy kan dit uitpak en 'n nuwe een maak.
+
+{0} is a link to {1}, and would be lost with it. Delete both, or neither.
+= {0} is 'n skakel na {1}, en sou saam daarmee verlore gaan. Skrap albei, of nie een nie.
+
+There is more behind the end of this .tar file, and that would be lost.
+= Daar is nog iets ná die einde van hierdie .tar-lêer, en dit sou verlore gaan.
+
+The archive ends too early or cannot be read any further. Files that came after that are lost, and their names are not known.
+= Die argief eindig te vroeg of kan nie verder gelees word nie. Lêers wat daarna gekom het, is verlore, en hulle name is nie bekend nie.
+
+At least one of the saved files is damaged, but this type of archive does not tell which.
+= Ten minste een van die geredde lêers is beskadig, maar hierdie soort argief sê nie watter een nie.
+
+This .xz file uses a feature that PackIt does not know.
+= Hierdie .xz-lêer gebruik 'n funksie wat PackIt nie ken nie.
+
+{0} is one of the files to compress. Choose another name for the new zip.
+= {0} is een van die lêers wat saamgepers word. Kies 'n ander naam vir die nuwe zip.
+
+{0} is there already, and belongs to another archive. Choose another name.
+= {0} is reeds daar, en behoort aan 'n ander argief. Kies 'n ander naam.
+
+A folder cannot be moved into itself.
+= 'n Vouer kan nie in homself geskuif word nie.
+
+There is already an item with the name {0}.
+= Daar is reeds 'n item met die naam {0}.
+
+{0} is a file, not a folder.
+= {0} is 'n lêer, nie 'n vouer nie.
+
+This archive cannot be changed.
+= Hierdie argief kan nie verander word nie.
+
+Another program made {0} in the meantime. That file was left as it is, and no new zip was made. Try again, or choose another name.
+= 'n Ander program het intussen {0} gemaak. Daardie lêer is net so gelos, en geen nuwe zip is gemaak nie. Probeer weer, of kies 'n ander naam.
+
+A .tar.gz file cannot have a password. Choose another file type.
+= 'n .tar.gz-lêer kan nie 'n wagwoord hê nie. Kies 'n ander lêersoort.
+
+A program that unpacks itself cannot be split.
+= 'n Program wat homself uitpak, kan nie verdeel word nie.
+
+File not found: {0}
+= Lêer nie gevind nie: {0}
+
+This name is too long.
+= Hierdie naam is te lank.
+
+This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
+= Hierdie zip kan nie verander word nie, want dit is beskadig of ongewoon. Jy kan dit uitpak en 'n nuwe een maak.
+
+Files with a password could not be checked. Test the new archive to find out whether they are all right.
+= Lêers met 'n wagwoord kon nie nagegaan word nie. Toets die nuwe argief om uit te vind of hulle reg is.
+
+Waiting for another PackIt window that uses this zip...
+= Wag vir 'n ander PackIt-venster wat hierdie zip gebruik...
+
+&Browse...
+= &Blaai...
+
+Add to archive
+= Voeg by argief
+
+Add
+= Voeg by
+
+Create archive
+= Skep argief
+
+Create
+= Skep
+
+{0:N0} item selected|{0:N0} items selected
+= {0:N0} item gekies|{0:N0} items gekies
+
+&Save as:
+= &Stoor as:
+
+PackIt (.packit): PackIt's own files
+= PackIt (.packit): PackIt se eie lêers
+
+Zip (.zip): opens in any zip program
+= Zip (.zip): maak in enige zip-program oop
+
+7z (.7z): smallest, for 7-Zip and similar programs
+= 7z (.7z): kleinste, vir 7-Zip en soortgelyke programme
+
+TAR.GZ (.tar.gz): for Linux and Mac
+= TAR.GZ (.tar.gz): vir Linux en Mac
+
+Program (.exe): unpacks itself, for people without a zip program
+= Program (.exe): pak homself uit, vir mense sonder 'n zip-program
+
+&File type:
+= &Lêersoort:
+
+Store (no compression)
+= Net stoor (geen kompressie)
+
+Fast
+= Vinnig
+
+Normal
+= Normaal
+
+Maximum (slowest)
+= Maksimum (stadigste)
+
+&Method:
+= &Metode:
+
+&Compression:
+= &Kompressie:
+
+&Password (optional):
+= &Wagwoord (opsioneel):
+
+&Repeat password:
+= &Herhaal wagwoord:
+
+&Encryption:
+= &Enkripsie:
+
+Do not split
+= Moenie verdeel nie
+
+20 MB (for e-mail)
+= 20 MB (vir e-pos)
+
+700 MB (for a CD)
+= 700 MB (vir 'n CD)
+
+4095 MB (for a USB stick with FAT32)
+= 4095 MB (vir 'n USB-stokkie met FAT32)
+
+4480 MB (for a DVD)
+= 4480 MB (vir 'n DVD)
+
+Spli&t into files of:
+= &Verdeel in lêers van:
+
+Deflate: opens everywhere
+= Deflate: maak oral oop
+
+Zstandard: smaller, but needs a newer program
+= Zstandard: kleiner, maar het 'n nuwer program nodig
+
+AES-256: strong
+= AES-256: sterk
+
+AES-256: strong, but may not open in Windows Explorer
+= AES-256: sterk, maar maak dalk nie in Windows Explorer oop nie
+
+ZipCrypto: weak, but a .zip with it opens everywhere
+= ZipCrypto: swak, maar 'n .zip daarmee maak oral oop
+
+This file type cannot have a password.
+= Hierdie lêersoort kan nie 'n wagwoord hê nie.
+
+The files get the password of the archive.
+= Die lêers kry die wagwoord van die argief.
+
+This archive has no password, so the files cannot have one either.
+= Hierdie argief het geen wagwoord nie, so die lêers kan ook nie een hê nie.
+
+A password also hides the file names.
+= 'n Wagwoord versteek ook die lêername.
+
+Some other programs only accept passwords of plain letters, digits and signs.
+= Sommige ander programme aanvaar net wagwoorde van gewone letters, syfers en tekens.
+
+File names stay visible even when a password is set.
+= Lêername bly sigbaar, selfs met 'n wagwoord.
+
+PackIt archive
+= PackIt-argief
+
+Zip archive
+= Zip-argief
+
+7z archive
+= 7z-argief
+
+TAR.GZ archive
+= TAR.GZ-argief
+
+Program that unpacks itself
+= Program wat homself uitpak
+
+The passwords do not match.
+= Die wagwoorde stem nie ooreen nie.
+
+Enter a full path for the new file.
+= Tik 'n volledige pad vir die nuwe lêer in.
+
+That is a folder. Enter a file name.
+= Dit is 'n vouer. Tik 'n lêernaam in.
+
+That folder does not exist.
+= Daardie vouer bestaan nie.
+
+That is one of the files you are packing. Enter another name.
+= Dit is een van die lêers wat jy inpak. Tik 'n ander naam in.
+
+Enter the size of the parts with a unit, for example 20 MB or 4 GB. The smallest size is 64 KB.
+= Tik die grootte van die dele met 'n eenheid in, byvoorbeeld 20 MB of 4 GB. Die kleinste grootte is 64 KB.
+
+{0} already exists. Replace it?
+= {0} bestaan reeds. Vervang dit?
+
+Replace
+= Vervang
+
+&Open the folder when finished
+= &Maak die vouer oop wanneer klaar
+
+Replace it
+= Vervang dit
+
+Skip the file
+= Slaan die lêer oor
+
+Keep both files
+= Behou albei lêers
+
+Extracting {0}
+= Pak {0} uit
+
+Extract &to:
+= Pak uit &na:
+
+If a file &exists:
+= As 'n lêer reeds b&estaan:
+
+Enter a full folder path.
+= Tik 'n volledige pad na 'n vouer in.
+
+Extract to
+= Pak uit na
+
+&Name:
+= &Naam:
+
+Password required
+= Wagwoord nodig
+
+&Password:
+= &Wagwoord:
+
+Preparing...
+= Maak gereed...
+
+Cancelling...
+= Besig om te kanselleer...
+
+Choose another folder than the one that the setup is in.
+= Kies 'n ander vouer as die een waarin die installeerder is.
+
+Pack and unpack files
+= Pak lêers in en uit
+
+PackIt is not installed.
+= PackIt is nie geïnstalleer nie.
+
+PackIt is still open. Close all its windows and try again.
+= PackIt is nog oop. Maak al sy vensters toe en probeer weer.
+
+Archives
+= Argiewe
+
+All files
+= Alle lêers
+
+Folder
+= Vouer
+
+Drop files or folders here to pack them\n\nor drop an archive here to open it
+= Laat val lêers of vouers hier om hulle in te pak\n\nof laat val 'n argief hier om dit oop te maak
+
+Search in this archive
+= Soek in hierdie argief
+
+New
+= Nuut
+
+From files...
+= Van lêers...
+
+From a folder...
+= Van 'n vouer...
+
+Open
+= Maak oop
+
+Open an archive (Ctrl+O)
+= Maak 'n argief oop (Ctrl+O)
+
+Extract the selection, or everything (Ctrl+E)
+= Pak die keuse uit, of alles (Ctrl+E)
+
+Files...
+= Lêers...
+
+A folder...
+= 'n Vouer...
+
+An empty folder...
+= 'n Leë vouer...
+
+Test
+= Toets
+
+Check the archive for damage
+= Kyk of die argief beskadig is
+
+Delete
+= Skrap
+
+Delete the selection from the archive (Del)
+= Skrap die keuse uit die argief (Del)
+
+Options
+= Opsies
+
+Add PackIt to File Explorer, change its colours, or look for updates
+= Voeg PackIt by File Explorer, verander die kleure, of soek na nuwe weergawes
+
+Preview
+= Voorskou
+
+Show the selected picture or text beside the list
+= Wys die gekose prent of teks langs die lys
+
+Up
+= Op
+
+Up one folder (Backspace)
+= Een vouer op (Backspace)
+
+Search (Ctrl+F)
+= Soek (Ctrl+F)
+
+Name
+= Naam
+
+Size
+= Grootte
+
+Packed
+= Ingepak
+
+Modified
+= Gewysig
+
+Type
+= Soort
+
+Method
+= Metode
+
+PackIt {0} is available
+= PackIt {0} is beskikbaar
+
+Show in its folder
+= Wys in sy vouer
+
+Extract...
+= Pak uit...
+
+Extract everything...
+= Pak alles uit...
+
+Copy
+= Kopieer
+
+New folder...
+= Nuwe vouer...
+
+Paste
+= Plak
+
+Rename
+= Hernoem
+
+Opening
+= Maak oop
+
+Search results in {0}
+= Soekresultate in {0}
+
+{0} can run code on your computer. Open it only if you trust where this archive came from.
+= {0} kan kode op jou rekenaar uitvoer. Maak dit net oop as jy vertrou waar hierdie argief vandaan kom.
+
+Select a picture or a text to see it here
+= Kies 'n prent of teks om dit hier te sien
+
+everything
+= alles
+
+{0:N0} selected item|{0:N0} selected items
+= {0:N0} gekose item|{0:N0} gekose items
+
+Extracted {0:N0} file|Extracted {0:N0} files
+= {0:N0} lêer uitgepak|{0:N0} lêers uitgepak
+
+Skipped: {0:N0}
+= Oorgeslaan: {0:N0}
+
+Extracting
+= Besig om uit te pak
+
+Copied. You can paste the files now, for example in File Explorer.
+= Gekopieer. Jy kan die lêers nou plak, byvoorbeeld in File Explorer.
+
+Add to this archive
+= Voeg by hierdie argief
+
+Open or compress
+= Maak oop of pak in
+
+Add {0} to {1}, or treat it separately?
+= Voeg {0} by {1}, of hanteer dit apart?
+
+Add {0:N0} items to {1}, or treat them separately?
+= Voeg {0:N0} items by {1}, of hanteer hulle apart?
+
+Choose files to compress
+= Kies lêers om in te pak
+
+Choose folders to compress
+= Kies vouers om in te pak
+
+Adding
+= Besig om by te voeg
+
+Permanently delete "{0}" from {1}?
+= Skrap "{0}" permanent uit {1}?
+
+Permanently delete {0:N0} items from {1}?
+= Skrap {0:N0} items permanent uit {1}?
+
+Deleting
+= Besig om te skrap
+
+New folder
+= Nuwe vouer
+
+Making a folder
+= Besig om 'n vouer te maak
+
+Renaming
+= Besig om te hernoem
+
+Testing
+= Besig om te toets
+
+No problems found in {0:N0} file|No problems found in {0:N0} files
+= Geen probleme in {0:N0} lêer gevind nie|Geen probleme in {0:N0} lêers gevind nie
+
+This archive is damaged
+= Hierdie argief is beskadig
+
+Your options were saved
+= Jou opsies is gestoor
+
+You chose another program for .packit files earlier, and Windows keeps to that choice.\n\nTo change it, right-click a .packit file in File Explorer, choose Open with > Choose another app, pick PackIt, and choose Always.
+= Jy het vroeër 'n ander program vir .packit-lêers gekies, en Windows hou by daardie keuse.\n\nOm dit te verander, regskliek op 'n .packit-lêer in File Explorer, kies Open with > Choose another app, kies PackIt, en kies Always.
+
+{0:N0} file failed|{0:N0} files failed
+= {0:N0} lêer het misluk|{0:N0} lêers het misluk
+
+Ready
+= Gereed
+
+Selected: {0:N0}
+= Gekies: {0:N0}
+
+Found: {0:N0}
+= Gevind: {0:N0}
+
+{0:N0} file|{0:N0} files
+= {0:N0} lêer|{0:N0} lêers
+
+password protected
+= deur wagwoord beskerm
+
+cannot be changed
+= kan nie verander word nie
+
+No problems found in {0} ({1})
+= Geen probleme in {0} gevind nie ({1})
+
+{0:N0} archive|{0:N0} archives
+= {0:N0} argief|{0:N0} argiewe
+
+Compressing
+= Besig om saam te pers
+
+{0:N0} archives, each to its own folder
+= {0:N0} argiewe, elk na sy eie vouer
+
+{0} {1} ({2} of {3})
+= {0} {1} ({2} van {3})
+
+This archive has another password than the one before, or it is damaged.
+= Hierdie argief het 'n ander wagwoord as die vorige een, of dit is beskadig.
+
+...and {0:N0} more
+= ...en nog {0:N0}
+
+{0:N0} problem:|{0:N0} problems:
+= {0:N0} probleem:|{0:N0} probleme:
+
+Keep both
+= Behou albei
+
+Skip
+= Slaan oor
+
+{0} already exists in {1}
+= {0} bestaan reeds in {1}
+
+What should happen with files that are already there? Keep both gives the extracted ones a number.
+= Wat moet gebeur met lêers wat reeds daar is? Behou albei gee die uitgepakte lêers 'n nommer.
+
+Open download page
+= Maak aflaaiblad oop
+
+Skip this version
+= Slaan hierdie weergawe oor
+
+PackIt {0} is available. You have version {1}.
+= PackIt {0} is beskikbaar. Jy het weergawe {1}.
+
+Download PackIt-Setup.exe, close PackIt, and run the file.
+= Laai PackIt-Setup.exe af, maak PackIt toe, en begin die lêer.
+
+Download PackIt.exe, close PackIt, and replace the file you use now.
+= Laai PackIt.exe af, maak PackIt toe, en vervang die lêer wat jy nou gebruik.
+
+Your options stay as they are.
+= Jou opsies bly soos hulle is.
+
+Later
+= Later
+
+&Check now
+= &Kyk nou
+
+Not available, because this is the PackIt for Intel and AMD processors. Download the one for ARM PCs instead.
+= Nie beskikbaar nie, want hierdie is die PackIt vir Intel- en AMD-verwerkers. Laai eerder die een vir ARM-rekenaars af.
+
+under Show more options
+= onder Show more options
+
+in the menu
+= in die kieslys
+
+Show PackIt in the &right-click menu
+= Wys PackIt in die &regskliek-kieslys
+
+Open, extract, test and make archives in File Explorer. Right-click files or folders to find it {0}.
+= Maak argiewe oop, pak hulle uit, toets en skep hulle in File Explorer. Regskliek op lêers of vouers om dit {0} te kry.
+
+Show "&Un-PackIt" when dragging with the right mouse button
+= Wys "&Un-PackIt" wanneer jy met die regtermuisknop sleep
+
+Drag an archive to a folder with the right mouse button, let go, and choose Un-PackIt to extract it there.
+= Sleep 'n argief met die regtermuisknop na 'n vouer, laat los, en kies Un-PackIt om dit daar uit te pak.
+
+Show PackIt in the "&Send to" menu
+= Wys PackIt in die "&Send to"-kieslys
+
+Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
+= Stuur lêers na PackIt om hulle in te pak, of 'n argief om dit oop te maak. Regskliek op lêers om Send to {0} te kry.
+
+&Open .packit files with PackIt
+= &Maak .packit-lêers met PackIt oop
+
+Double-click a .packit file to open it. The files also get PackIt's icon.
+= Dubbelkliek op 'n .packit-lêer om dit oop te maak. Die lêers kry ook PackIt se ikoon.
+
+Let me use PackIt in a &terminal
+= Laat my PackIt in 'n &terminaal gebruik
+
+Type packit in a new terminal window to see what it can do. For scripts, and for people who like to type.
+= Tik packit in 'n nuwe terminaalvenster om te sien wat dit kan doen. Vir skrips, en vir mense wat graag tik.
+
+Tell me when there is a &new version
+= Sê my wanneer daar 'n &nuwe weergawe is
+
+You have version {0}
+= Jy het weergawe {0}
+
+On
+= Aan
+
+Off
+= Af
+
+System value
+= Stelselwaarde
+
+&Dark mode:
+= &Donker modus:
+
+System value follows the dark mode setting of Windows.
+= Stelselwaarde volg die donker modus van Windows.
+
+Same as Windows
+= Dieselfde as Windows
+
+&Language:
+= Taa&l:
+
+Once a day, PackIt asks GitHub for the newest version number. It sends nothing about you or your files.
+= PackIt vra een keer per dag vir GitHub wat die nuutste weergawe is. Dit stuur niks oor jou of jou lêers nie.
+
+Checking...
+= Besig om te kyk...
+
+Version {0} is the newest
+= Weergawe {0} is die nuutste
+
+Version {0} is available
+= Weergawe {0} is beskikbaar
+
+Could not reach GitHub. Try again later.
+= Kon GitHub nie bereik nie. Probeer later weer.
+
+(This file is empty)
+= (Hierdie lêer is leeg)
+
+(The rest is not shown)
+= (Die res word nie gewys nie)
+
+Preview of the text
+= Voorskou van die teks
+
+Preview of the picture
+= Voorskou van die prent
+
+Loading...
+= Laai...
+
+There is no preview for this type of file
+= Daar is geen voorskou vir hierdie soort lêer nie
+
+This file is protected. Open or extract it to enter the password.
+= Hierdie lêer is beskerm. Maak dit oop of pak dit uit om die wagwoord in te tik.
+
+This picture cannot be shown
+= Hierdie prent kan nie gewys word nie
+
+This picture is too large for a preview
+= Hierdie prent is te groot vir 'n voorskou
+
+Repair
+= Herstel
+
+PackIt can put everything that is still intact into a new archive, {0}. The damaged one stays as it is.
+= PackIt kan alles wat nog heel is in 'n nuwe argief sit, {0}. Die beskadigde een bly soos dit is.
+
+Close
+= Maak toe
+
+Repairing
+= Besig om te herstel
+
+{0:N0} file was saved.|{0:N0} files were saved.
+= {0:N0} lêer is gered.|{0:N0} lêers is gered.
+
+{0:N0} file was damaged and is lost:|{0:N0} files were damaged and are lost:
+= {0:N0} lêer was beskadig en is verlore:|{0:N0} lêers was beskadig en is verlore:
+
+Pack files or open an archive with PackIt
+= Pak lêers in of maak 'n argief met PackIt oop
+
+Windows could not add PackIt to the Send to menu. ({0})
+= Windows kon nie PackIt by die Send to-kieslys voeg nie. ({0})
+
+Put a shortcut on the &desktop
+= Sit 'n kortpad op die werks&kerm
+
+PackIt Setup
+= PackIt-installeerder
+
+&Install
+= &Installeer
+
+&Update
+= &Werk by
+
+This installs PackIt {0} for your own Windows account. It adds PackIt to the Start menu.
+= Dit installeer PackIt {0} vir jou eie Windows-rekening. Dit voeg PackIt by die Start-kieslys.
+
+PackIt is installed already. This replaces it by version {0}. Your options stay as they are.
+= PackIt is reeds geïnstalleer. Dit vervang dit met weergawe {0}. Jou opsies bly soos hulle is.
+
+&Folder:
+= &Vouer:
+
+Open PackIt
+= Maak PackIt oop
+
+PackIt is installed. You can find it in the Start menu.\n\nTo see PackIt in File Explorer when you right-click files, open it and choose Options.
+= PackIt is geïnstalleer. Jy kan dit in die Start-kieslys kry.\n\nOm PackIt in File Explorer te sien wanneer jy op lêers regskliek, maak dit oop en kies Opsies.
+
+Uninstall
+= Deïnstalleer
+
+Do you want to uninstall PackIt?\n\nYour archives stay where they are.
+= Wil jy PackIt deïnstalleer?\n\nJou argiewe bly waar hulle is.
+
+PackIt was uninstalled.
+= PackIt is gedeïnstalleer.
+
+Install PackIt in
+= Installeer PackIt in
+
+Windows does not let you change that folder. Choose another one, such as the one that was suggested.
+= Windows laat jou nie toe om daardie vouer te verander nie. Kies 'n ander een, soos die een wat voorgestel is.
+
+GitHub did not answer in time.
+= GitHub het nie betyds geantwoord nie.
+
+GitHub did not tell the newest version.
+= GitHub het nie die nuutste weergawe gesê nie.

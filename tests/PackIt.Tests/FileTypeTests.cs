@@ -27,7 +27,7 @@ public sealed class FileTypeTests : IDisposable
         using (var all = Registry.CurrentUser.OpenSubKey(TestKeys, writable: true)!) all.DeleteSubKeyTree(_keyName);
         try { Registry.CurrentUser.DeleteSubKey(TestKeys, throwOnMissingSubKey: false); }
         catch (InvalidOperationException) { /* another test run is using it */ }
-        Directory.Delete(_root, true);
+        Others.DeleteFolder(_root);
     }
 
     private string? Value(string key)

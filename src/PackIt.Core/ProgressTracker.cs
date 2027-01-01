@@ -6,8 +6,14 @@ namespace PackIt.Core;
 internal sealed class ProgressTracker(IProgress<ProgressInfo>? progress, long total, CancellationToken token)
 {
     private readonly Stopwatch _sinceReport = Stopwatch.StartNew();
-    private long _done;
+    private long _done, _total = total;
     private volatile string _file = "";
+
+    /// <summary>Tells that there is more to do than was known at the start, in bytes.</summary>
+    public void Expect(long bytes) => Interlocked.Add(ref _total, bytes);
+
+    /// <summary>Only notices a cancel. For work that takes long before there is anything to count.</summary>
+    public void Check() => token.ThrowIfCancellationRequested();
 
     public void StartFile(string file)
     {
@@ -30,7 +36,7 @@ internal sealed class ProgressTracker(IProgress<ProgressInfo>? progress, long to
         {
             if (_sinceReport.ElapsedMilliseconds < 80) return;
             _sinceReport.Restart();
-            progress.Report(new ProgressInfo(_file, Interlocked.Read(ref _done), total));
+            progress.Report(new ProgressInfo(_file, Interlocked.Read(ref _done), Interlocked.Read(ref _total)));
         }
     }
 }

@@ -241,6 +241,8 @@ public sealed class FormatTests : DifficultFiles
         ZipBuilder.Create(At("a.7z"), [Path.Combine(_data, "hello.txt")], new ZipOptions(Password: "secret"));
         Assert.Throws<ArchivePasswordException>(() => ArchiveReader.List(At("a.7z")));
         Assert.Equal("hello.txt", Assert.Single(ArchiveReader.List(At("a.7z"), "secret").Items).Path);
+        // Each wrong password turns the list into other nonsense.
+        for (var i = 0; i < 20; i++) Assert.Throws<ArchivePasswordException>(() => ArchiveReader.List(At("a.7z"), $"wrong {i}"));
     }
 
     [Theory]
@@ -267,9 +269,12 @@ public sealed class FormatTests : DifficultFiles
     [InlineData("a.tar.gz")]
     public void Cancelling_leaves_nothing(string name)
     {
-        AddFile("big.txt", Text(60 * Megabyte, 2));
-        using var cancel = new CancellationTokenSource(150);
-        Assert.ThrowsAny<OperationCanceledException>(() => ZipBuilder.Create(At(name), [_data], new ZipOptions(ZipLevel.Maximum), token: cancel.Token));
+        // Enough that even a fast computer is still busy when the first progress is reported.
+        var text = Text(60 * Megabyte, 2);
+        foreach (var file in new[] { "1.txt", "2.txt", "3.txt" }) AddFile(file, text);
+        using var cancel = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            ZipBuilder.Create(At(name), [_data], new ZipOptions(ZipLevel.Maximum), new OnReport(cancel.Cancel), cancel.Token));
         Assert.Empty(Directory.GetFiles(_root));
     }
 

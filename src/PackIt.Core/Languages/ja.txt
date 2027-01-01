@@ -1,0 +1,868 @@
+# Japanese. docs/TRANSLATING.md explains this file.
+
+Extract the files to:
+= ファイルの展開先:
+
+Browse...
+= 参照...
+
+Password:
+= パスワード:
+
+Extract
+= 展開
+
+Cancel
+= キャンセル
+
+Choose a folder.
+= フォルダーを選んでください。
+
+Type the password.
+= パスワードを入力してください。
+
+Extracting...
+= 展開しています...
+
+{0} already exists.\n\nReplace the files that are there already? If you choose No, both are kept.
+= {0} は既に存在します。\n\n既にあるファイルを置き換えますか? [いいえ] を選ぶと、両方を残します。
+
+Stopped.
+= 中止しました。
+
+Archive
+= アーカイブ
+
+This archive is password protected.
+= このアーカイブはパスワードで保護されています。
+
+{0} is not in the archive.
+= {0} はアーカイブにありません。
+
+The archive is damaged.
+= アーカイブが壊れています。
+
+{0}: The checksum does not match, so at least one of the files in it is damaged.
+= {0}: チェックサムが一致しないため、中のファイルの少なくとも 1 つが壊れています。
+
+The file is damaged, or it has another password.
+= ファイルが壊れているか、別のパスワードが使われています。
+
+The password is wrong, or the archive is damaged.
+= パスワードが違うか、アーカイブが壊れています。
+
+Checksum mismatch: the data is damaged.
+= チェックサムが一致しません。データが壊れています。
+
+{0} (repaired)
+= {0} (修復済み)
+
+PackIt cannot repair this type of archive. You can still extract it: the files that are not damaged come out.
+= この種類のアーカイブは PackIt で修復できません。展開はできます。壊れていないファイルは取り出せます。
+
+Nothing in this archive can be saved.
+= このアーカイブから救出できるものはありません。
+
+This type of archive cannot have a password.
+= この種類のアーカイブにはパスワードを設定できません。
+
+This file is empty or too small to be an archive.
+= このファイルは空か、アーカイブとしては小さすぎます。
+
+This is not an archive, or PackIt does not know its type.
+= これはアーカイブではないか、PackIt が知らない種類です。
+
+This compression or encryption method is not supported. ({0})
+= この圧縮方式または暗号化方式には対応していません。({0})
+
+The archive is not complete. If it consists of several files, all of them have to be in the same folder.
+= アーカイブが完全ではありません。複数のファイルに分かれている場合は、すべて同じフォルダーに置いてください。
+
+The archive is damaged or its format is not supported.
+= アーカイブが壊れているか、対応していない形式です。
+
+This file is spread over several CAB files, which PackIt cannot put together.
+= このファイルは複数の CAB ファイルに分かれており、PackIt ではつなげられません。
+
+{0} became smaller while it was being compressed. Try again when no other program is changing it.
+= {0} は圧縮中に小さくなりました。ほかのプログラムが変更していないときに、もう一度お試しください。
+
+Open archive
+= アーカイブを開く
+
+Extract files...
+= ファイルを展開...
+
+Extract Here
+= ここに展開
+
+Extract to "{0}\"
+= "{0}\" に展開
+
+Extract each to its own folder
+= それぞれ別のフォルダーに展開
+
+Test archive
+= アーカイブをテスト
+
+Test archives
+= アーカイブをテスト
+
+Add to archive...
+= アーカイブに追加...
+
+Add to "{0}"
+= "{0}" に追加
+
+The archive is damaged: it ends too early.
+= アーカイブが壊れています。途中で終わっています。
+
+Windows does not allow this name. It cannot be empty, end with a dot or a space, or contain any of these characters: \ / : * ? " < > |
+= この名前は Windows では使えません。空にすること、末尾をピリオドやスペースにすること、次の文字を含めることはできません: \ / : * ? " < > |
+
+Windows cannot start programs of more than 4 GB. Choose another type of archive.
+= Windows は 4 GB を超えるプログラムを起動できません。別の種類のアーカイブを選んでください。
+
+This .7z file uses a feature that PackIt cannot change. You can extract it and make a new one.
+= この .7z ファイルは、PackIt が変更できない機能を使っています。展開して新しく作り直せます。
+
+A .7z file without a password cannot get one afterwards. Make a new archive instead.
+= パスワードのない .7z ファイルに、後からパスワードを付けることはできません。代わりに新しいアーカイブを作成してください。
+
+{0} is missing. All parts of this archive have to be in the same folder.
+= {0} がありません。このアーカイブの部分は、すべて同じフォルダーに置いてください。
+
+That would give more than {0} files. Choose a larger size for the parts.
+= ファイルが {0} 個を超えてしまいます。分割サイズを大きくしてください。
+
+This .tar file uses a feature that PackIt cannot change. You can extract it and make a new one.
+= この .tar ファイルは、PackIt が変更できない機能を使っています。展開して新しく作り直せます。
+
+{0} is a link to {1}, and would be lost with it. Delete both, or neither.
+= {0} は {1} へのリンクなので、一緒に失われます。両方を削除するか、どちらも残してください。
+
+There is more behind the end of this .tar file, and that would be lost.
+= この .tar ファイルの終わりより後にもデータがあり、それが失われてしまいます。
+
+The archive ends too early or cannot be read any further. Files that came after that are lost, and their names are not known.
+= アーカイブが途中で終わっているか、これ以上読み取れません。その後にあったファイルは失われ、名前もわかりません。
+
+At least one of the saved files is damaged, but this type of archive does not tell which.
+= 救出したファイルの少なくとも 1 つが壊れていますが、この種類のアーカイブではどれかわかりません。
+
+This .xz file uses a feature that PackIt does not know.
+= この .xz ファイルは、PackIt が知らない機能を使っています。
+
+{0} is one of the files to compress. Choose another name for the new zip.
+= {0} は圧縮するファイルの 1 つです。新しい zip には別の名前を付けてください。
+
+{0} is there already, and belongs to another archive. Choose another name.
+= {0} は既にあり、別のアーカイブのものです。別の名前を選んでください。
+
+A folder cannot be moved into itself.
+= フォルダーをそのフォルダー自身の中に移動することはできません。
+
+There is already an item with the name {0}.
+= {0} という名前の項目は既にあります。
+
+{0} is a file, not a folder.
+= {0} はファイルで、フォルダーではありません。
+
+This archive cannot be changed.
+= このアーカイブは変更できません。
+
+Another program made {0} in the meantime. That file was left as it is, and no new zip was made. Try again, or choose another name.
+= その間に別のプログラムが {0} を作成しました。そのファイルはそのまま残し、新しい zip は作成していません。もう一度試すか、別の名前を選んでください。
+
+A .tar.gz file cannot have a password. Choose another file type.
+= .tar.gz ファイルにはパスワードを設定できません。別の種類を選んでください。
+
+A program that unpacks itself cannot be split.
+= 自己展開プログラムは分割できません。
+
+File not found: {0}
+= ファイルが見つかりません: {0}
+
+This name is too long.
+= 名前が長すぎます。
+
+This zip cannot be changed, because it is damaged or unusual. You can extract it and make a new one.
+= この zip は壊れているか特殊なため、変更できません。展開して新しく作り直せます。
+
+Files with a password could not be checked. Test the new archive to find out whether they are all right.
+= パスワード付きのファイルは確認できませんでした。新しいアーカイブをテストして、問題がないか確かめてください。
+
+Waiting for another PackIt window that uses this zip...
+= この zip を使っている別の PackIt ウィンドウを待っています...
+
+&Browse...
+= 参照(&B)...
+
+Add to archive
+= アーカイブに追加
+
+Add
+= 追加
+
+Create archive
+= アーカイブの作成
+
+Create
+= 作成
+
+{0:N0} item selected|{0:N0} items selected
+= {0:N0} 個の項目を選択
+
+&Save as:
+= 保存先(&S):
+
+PackIt (.packit): PackIt's own files
+= PackIt (.packit): PackIt 独自のファイル
+
+Zip (.zip): opens in any zip program
+= Zip (.zip): どの zip プログラムでも開けます
+
+7z (.7z): smallest, for 7-Zip and similar programs
+= 7z (.7z): 最小サイズ、7-Zip などのプログラム用
+
+TAR.GZ (.tar.gz): for Linux and Mac
+= TAR.GZ (.tar.gz): Linux と Mac 用
+
+Program (.exe): unpacks itself, for people without a zip program
+= プログラム (.exe): 自分で展開、zip プログラムがない人向け
+
+&File type:
+= ファイルの種類(&F):
+
+Store (no compression)
+= 格納 (圧縮なし)
+
+Fast
+= 高速
+
+Normal
+= 標準
+
+Maximum (slowest)
+= 最大 (最も遅い)
+
+&Method:
+= 方式(&M):
+
+&Compression:
+= 圧縮(&C):
+
+&Password (optional):
+= パスワード (省略可)(&P):
+
+&Repeat password:
+= パスワードの確認(&R):
+
+&Encryption:
+= 暗号化(&E):
+
+Do not split
+= 分割しない
+
+20 MB (for e-mail)
+= 20 MB (メール用)
+
+700 MB (for a CD)
+= 700 MB (CD 用)
+
+4095 MB (for a USB stick with FAT32)
+= 4095 MB (FAT32 の USB メモリ用)
+
+4480 MB (for a DVD)
+= 4480 MB (DVD 用)
+
+Spli&t into files of:
+= 分割サイズ(&T):
+
+Deflate: opens everywhere
+= Deflate: どこでも開けます
+
+Zstandard: smaller, but needs a newer program
+= Zstandard: より小さくなりますが、新しいプログラムが必要です
+
+AES-256: strong
+= AES-256: 強力
+
+AES-256: strong, but may not open in Windows Explorer
+= AES-256: 強力ですが、エクスプローラーでは開けないことがあります
+
+ZipCrypto: weak, but a .zip with it opens everywhere
+= ZipCrypto: 弱いですが、.zip ならどこでも開けます
+
+This file type cannot have a password.
+= この種類のファイルにはパスワードを設定できません。
+
+The files get the password of the archive.
+= ファイルにはアーカイブのパスワードが使われます。
+
+This archive has no password, so the files cannot have one either.
+= このアーカイブにはパスワードがないため、ファイルにも設定できません。
+
+A password also hides the file names.
+= パスワードを付けると、ファイル名も隠れます。
+
+Some other programs only accept passwords of plain letters, digits and signs.
+= ほかのプログラムには、半角の英数字と記号のパスワードしか使えないものがあります。
+
+File names stay visible even when a password is set.
+= パスワードを付けても、ファイル名は見えたままです。
+
+PackIt archive
+= PackIt アーカイブ
+
+Zip archive
+= Zip アーカイブ
+
+7z archive
+= 7z アーカイブ
+
+TAR.GZ archive
+= TAR.GZ アーカイブ
+
+Program that unpacks itself
+= 自己展開プログラム
+
+The passwords do not match.
+= パスワードが一致しません。
+
+Enter a full path for the new file.
+= 新しいファイルの完全なパスを入力してください。
+
+That is a folder. Enter a file name.
+= それはフォルダーです。ファイル名を入力してください。
+
+That folder does not exist.
+= そのフォルダーはありません。
+
+That is one of the files you are packing. Enter another name.
+= それは圧縮するファイルの 1 つです。別の名前を入力してください。
+
+Enter the size of the parts with a unit, for example 20 MB or 4 GB. The smallest size is 64 KB.
+= 分割サイズを単位付きで入力してください (例: 20 MB、4 GB)。最小は 64 KB です。
+
+{0} already exists. Replace it?
+= {0} は既に存在します。置き換えますか?
+
+Replace
+= 置き換える
+
+&Open the folder when finished
+= 完了したらフォルダーを開く(&O)
+
+Replace it
+= 置き換える
+
+Skip the file
+= ファイルをスキップ
+
+Keep both files
+= 両方のファイルを残す
+
+Extracting {0}
+= {0} を展開しています
+
+Extract &to:
+= 展開先(&T):
+
+If a file &exists:
+= ファイルが既にある場合(&E):
+
+Enter a full folder path.
+= フォルダーの完全なパスを入力してください。
+
+Extract to
+= 展開先
+
+&Name:
+= 名前(&N):
+
+Password required
+= パスワードが必要です
+
+&Password:
+= パスワード(&P):
+
+Preparing...
+= 準備しています...
+
+Cancelling...
+= キャンセルしています...
+
+Choose another folder than the one that the setup is in.
+= セットアップがあるフォルダーとは別のフォルダーを選んでください。
+
+Pack and unpack files
+= ファイルの圧縮と展開
+
+PackIt is not installed.
+= PackIt はインストールされていません。
+
+PackIt is still open. Close all its windows and try again.
+= PackIt がまだ開いています。ウィンドウをすべて閉じてから、もう一度お試しください。
+
+Archives
+= アーカイブ
+
+All files
+= すべてのファイル
+
+Folder
+= フォルダー
+
+Drop files or folders here to pack them\n\nor drop an archive here to open it
+= ここにファイルやフォルダーをドロップすると圧縮します\n\nアーカイブをドロップすると開きます
+
+Search in this archive
+= このアーカイブを検索
+
+New
+= 新規
+
+From files...
+= ファイルから...
+
+From a folder...
+= フォルダーから...
+
+Open
+= 開く
+
+Open an archive (Ctrl+O)
+= アーカイブを開く (Ctrl+O)
+
+Extract the selection, or everything (Ctrl+E)
+= 選択した項目、またはすべてを展開 (Ctrl+E)
+
+Files...
+= ファイル...
+
+A folder...
+= フォルダー...
+
+An empty folder...
+= 空のフォルダー...
+
+Test
+= テスト
+
+Check the archive for damage
+= アーカイブが壊れていないか調べる
+
+Delete
+= 削除
+
+Delete the selection from the archive (Del)
+= 選択した項目をアーカイブから削除 (Del)
+
+Options
+= オプション
+
+Add PackIt to File Explorer, change its colours, or look for updates
+= エクスプローラーへの追加、色の変更、更新の確認
+
+Preview
+= プレビュー
+
+Show the selected picture or text beside the list
+= 選択した画像やテキストを一覧の横に表示
+
+Up
+= 上へ
+
+Up one folder (Backspace)
+= 1 つ上のフォルダーへ (Backspace)
+
+Search (Ctrl+F)
+= 検索 (Ctrl+F)
+
+Name
+= 名前
+
+Size
+= サイズ
+
+Packed
+= 圧縮後
+
+Modified
+= 更新日時
+
+Type
+= 種類
+
+Method
+= 方式
+
+PackIt {0} is available
+= PackIt {0} を利用できます
+
+Show in its folder
+= フォルダー内で表示
+
+Extract...
+= 展開...
+
+Extract everything...
+= すべて展開...
+
+Copy
+= コピー
+
+New folder...
+= 新しいフォルダー...
+
+Paste
+= 貼り付け
+
+Rename
+= 名前の変更
+
+Opening
+= 開いています
+
+Search results in {0}
+= {0} の検索結果
+
+{0} can run code on your computer. Open it only if you trust where this archive came from.
+= {0} はこのコンピューターでコードを実行できます。アーカイブの入手元を信頼できる場合だけ開いてください。
+
+Select a picture or a text to see it here
+= 画像やテキストを選ぶと、ここに表示されます
+
+everything
+= すべて
+
+{0:N0} selected item|{0:N0} selected items
+= 選択した {0:N0} 個の項目
+
+Extracted {0:N0} file|Extracted {0:N0} files
+= {0:N0} 個のファイルを展開しました
+
+Skipped: {0:N0}
+= スキップ: {0:N0}
+
+Extracting
+= 展開しています
+
+Copied. You can paste the files now, for example in File Explorer.
+= コピーしました。エクスプローラーなどに貼り付けられます。
+
+Add to this archive
+= このアーカイブに追加
+
+Open or compress
+= 開く、または圧縮
+
+Add {0} to {1}, or treat it separately?
+= {0} を {1} に追加しますか? それとも別に扱いますか?
+
+Add {0:N0} items to {1}, or treat them separately?
+= {0:N0} 個の項目を {1} に追加しますか? それとも別に扱いますか?
+
+Choose files to compress
+= 圧縮するファイルを選択
+
+Choose folders to compress
+= 圧縮するフォルダーを選択
+
+Adding
+= 追加しています
+
+Permanently delete "{0}" from {1}?
+= "{0}" を {1} から完全に削除しますか?
+
+Permanently delete {0:N0} items from {1}?
+= {0:N0} 個の項目を {1} から完全に削除しますか?
+
+Deleting
+= 削除しています
+
+New folder
+= 新しいフォルダー
+
+Making a folder
+= フォルダーを作成しています
+
+Renaming
+= 名前を変更しています
+
+Testing
+= テストしています
+
+No problems found in {0:N0} file|No problems found in {0:N0} files
+= {0:N0} 個のファイルに問題はありませんでした
+
+This archive is damaged
+= このアーカイブは壊れています
+
+Your options were saved
+= オプションを保存しました
+
+You chose another program for .packit files earlier, and Windows keeps to that choice.\n\nTo change it, right-click a .packit file in File Explorer, choose Open with > Choose another app, pick PackIt, and choose Always.
+= 以前に .packit ファイル用の別のプログラムを選んだため、Windows はその選択を使い続けます。\n\n変更するには、エクスプローラーで .packit ファイルを右クリックし、[プログラムから開く] > [別のプログラムを選択] で PackIt を選んで、[常に使う] を選んでください。
+
+{0:N0} file failed|{0:N0} files failed
+= {0:N0} 個のファイルが失敗しました
+
+Ready
+= 準備完了
+
+Selected: {0:N0}
+= 選択: {0:N0}
+
+Found: {0:N0}
+= 見つかりました: {0:N0}
+
+{0:N0} file|{0:N0} files
+= {0:N0} 個のファイル
+
+password protected
+= パスワードで保護
+
+cannot be changed
+= 変更不可
+
+No problems found in {0} ({1})
+= {0} に問題はありませんでした ({1})
+
+{0:N0} archive|{0:N0} archives
+= {0:N0} 個のアーカイブ
+
+Compressing
+= 圧縮しています
+
+{0:N0} archives, each to its own folder
+= {0:N0} 個のアーカイブ (それぞれ別のフォルダーへ)
+
+{0} {1} ({2} of {3})
+= {0} {1} ({2}/{3})
+
+This archive has another password than the one before, or it is damaged.
+= このアーカイブのパスワードが前のものと違うか、アーカイブが壊れています。
+
+...and {0:N0} more
+= ...ほか {0:N0} 件
+
+{0:N0} problem:|{0:N0} problems:
+= {0:N0} 件の問題:
+
+Keep both
+= 両方を残す
+
+Skip
+= スキップ
+
+{0} already exists in {1}
+= {0} は {1} に既に存在します
+
+What should happen with files that are already there? Keep both gives the extracted ones a number.
+= 既にあるファイルをどうしますか? 両方を残すと、展開したファイルに番号が付きます。
+
+Open download page
+= ダウンロード ページを開く
+
+Skip this version
+= このバージョンをスキップ
+
+PackIt {0} is available. You have version {1}.
+= PackIt {0} を利用できます。お使いのバージョンは {1} です。
+
+Download PackIt-Setup.exe, close PackIt, and run the file.
+= PackIt-Setup.exe をダウンロードし、PackIt を閉じてからファイルを実行してください。
+
+Download PackIt.exe, close PackIt, and replace the file you use now.
+= PackIt.exe をダウンロードし、PackIt を閉じてから、今お使いのファイルと置き換えてください。
+
+Your options stay as they are.
+= オプションはそのまま残ります。
+
+Later
+= 後で
+
+&Check now
+= 今すぐ確認(&C)
+
+Not available, because this is the PackIt for Intel and AMD processors. Download the one for ARM PCs instead.
+= これは Intel および AMD プロセッサ用の PackIt なので利用できません。代わりに ARM PC 用をダウンロードしてください。
+
+under Show more options
+= [その他のオプションを確認] の中
+
+in the menu
+= メニューの中
+
+Show PackIt in the &right-click menu
+= 右クリック メニューに PackIt を表示(&R)
+
+Open, extract, test and make archives in File Explorer. Right-click files or folders to find it {0}.
+= エクスプローラーでアーカイブを開く、展開、テスト、作成ができます。ファイルやフォルダーを右クリックすると、{0}にあります。
+
+Show "&Un-PackIt" when dragging with the right mouse button
+= 右ボタンでドラッグしたときに "&Un-PackIt" を表示
+
+Drag an archive to a folder with the right mouse button, let go, and choose Un-PackIt to extract it there.
+= アーカイブを右ボタンでフォルダーにドラッグして放し、Un-PackIt を選ぶと、そこに展開します。
+
+Show PackIt in the "&Send to" menu
+= [送る] メニューに PackIt を表示(&S)
+
+Send files to PackIt to pack them, or an archive to open it. Right-click files to find Send to {0}.
+= ファイルを PackIt に送って圧縮したり、アーカイブを送って開いたりできます。ファイルを右クリックすると、[送る] が{0}にあります。
+
+&Open .packit files with PackIt
+= .packit ファイルを PackIt で開く(&O)
+
+Double-click a .packit file to open it. The files also get PackIt's icon.
+= .packit ファイルをダブルクリックすると開きます。ファイルには PackIt のアイコンも付きます。
+
+Let me use PackIt in a &terminal
+= ターミナルで PackIt を使う(&T)
+
+Type packit in a new terminal window to see what it can do. For scripts, and for people who like to type.
+= 新しいターミナル ウィンドウで packit と入力すると、できることが表示されます。スクリプトや、キーボードで操作したい人向けです。
+
+Tell me when there is a &new version
+= 新しいバージョンを知らせる(&N)
+
+You have version {0}
+= お使いのバージョンは {0} です
+
+On
+= オン
+
+Off
+= オフ
+
+System value
+= システムの値
+
+&Dark mode:
+= ダーク モード(&D):
+
+System value follows the dark mode setting of Windows.
+= システムの値は、Windows のダーク モードの設定に従います。
+
+Same as Windows
+= Windows と同じ
+
+&Language:
+= 言語(&L):
+
+Once a day, PackIt asks GitHub for the newest version number. It sends nothing about you or your files.
+= PackIt は 1 日に 1 回、最新のバージョン番号を GitHub に問い合わせます。あなたやファイルに関する情報は送信しません。
+
+Checking...
+= 確認しています...
+
+Version {0} is the newest
+= バージョン {0} は最新です
+
+Version {0} is available
+= バージョン {0} を利用できます
+
+Could not reach GitHub. Try again later.
+= GitHub に接続できませんでした。後でもう一度お試しください。
+
+(This file is empty)
+= (このファイルは空です)
+
+(The rest is not shown)
+= (残りは表示されません)
+
+Preview of the text
+= テキストのプレビュー
+
+Preview of the picture
+= 画像のプレビュー
+
+Loading...
+= 読み込んでいます...
+
+There is no preview for this type of file
+= この種類のファイルはプレビューできません
+
+This file is protected. Open or extract it to enter the password.
+= このファイルは保護されています。パスワードを入力するには、開くか展開してください。
+
+This picture cannot be shown
+= この画像は表示できません
+
+This picture is too large for a preview
+= この画像は大きすぎてプレビューできません
+
+Repair
+= 修復
+
+PackIt can put everything that is still intact into a new archive, {0}. The damaged one stays as it is.
+= PackIt は、まだ壊れていないものをすべて新しいアーカイブ {0} に入れることができます。壊れたアーカイブはそのまま残ります。
+
+Close
+= 閉じる
+
+Repairing
+= 修復しています
+
+{0:N0} file was saved.|{0:N0} files were saved.
+= {0:N0} 個のファイルを救出しました。
+
+{0:N0} file was damaged and is lost:|{0:N0} files were damaged and are lost:
+= {0:N0} 個のファイルが壊れていて失われました:
+
+Pack files or open an archive with PackIt
+= PackIt でファイルを圧縮、またはアーカイブを開く
+
+Windows could not add PackIt to the Send to menu. ({0})
+= Windows は PackIt を [送る] メニューに追加できませんでした。({0})
+
+Put a shortcut on the &desktop
+= デスクトップにショートカットを置く(&D)
+
+PackIt Setup
+= PackIt セットアップ
+
+&Install
+= インストール(&I)
+
+&Update
+= 更新(&U)
+
+This installs PackIt {0} for your own Windows account. It adds PackIt to the Start menu.
+= PackIt {0} をあなたの Windows アカウント用にインストールします。スタート メニューに PackIt が追加されます。
+
+PackIt is installed already. This replaces it by version {0}. Your options stay as they are.
+= PackIt は既にインストールされています。バージョン {0} に置き換えます。オプションはそのまま残ります。
+
+&Folder:
+= フォルダー(&F):
+
+Open PackIt
+= PackIt を開く
+
+PackIt is installed. You can find it in the Start menu.\n\nTo see PackIt in File Explorer when you right-click files, open it and choose Options.
+= PackIt をインストールしました。スタート メニューにあります。\n\nファイルを右クリックしたときにエクスプローラーで PackIt を表示するには、PackIt を開いて [オプション] を選んでください。
+
+Uninstall
+= アンインストール
+
+Do you want to uninstall PackIt?\n\nYour archives stay where they are.
+= PackIt をアンインストールしますか?\n\nアーカイブはそのまま残ります。
+
+PackIt was uninstalled.
+= PackIt をアンインストールしました。
+
+Install PackIt in
+= PackIt のインストール先
+
+Windows does not let you change that folder. Choose another one, such as the one that was suggested.
+= そのフォルダーは Windows により変更できません。最初に提案されたフォルダーなど、別のフォルダーを選んでください。
+
+GitHub did not answer in time.
+= GitHub が時間内に応答しませんでした。
+
+GitHub did not tell the newest version.
+= GitHub から最新のバージョンを取得できませんでした。

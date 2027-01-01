@@ -30,10 +30,11 @@ internal static class ZipWriter
     {
         var password = string.IsNullOrEmpty(options.Password) ? null : options.Password;
         var isAes = password is not null && options.Encryption == ZipEncryptionMethod.Aes256;
+        var key = password is null ? null : ZipPassword.ForNew(password);
         var method = options.Level == ZipLevel.Store ? Stored : options.Method == PackMethod.Zstandard ? Zstandard : Deflated;
         var entries = new List<Entry>(inputs.Count);
         using var writer = new BinaryWriter(output, Encoding.UTF8, leaveOpen: true);
-        using var compressor = new PartCompressor(options.Method, options.Level);
+        using var compressor = new PartCompressor(options.Method, options.Level, tracker.Check);
         Entry? unfinished = null;
         try
         {
@@ -113,7 +114,7 @@ internal static class ZipWriter
             }
         }
 
-        EntryCipher MakeCipher(byte check) => isAes ? new AesCipher(password!) : new ZipCryptoCipher(System.Text.Encoding.ASCII.GetBytes(password!), check);
+        EntryCipher MakeCipher(byte check) => isAes ? new AesCipher(key!) : new ZipCryptoCipher(key!, check);
 
         void WritePiece(Piece piece)
         {

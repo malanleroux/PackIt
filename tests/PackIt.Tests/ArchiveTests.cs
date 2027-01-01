@@ -37,7 +37,7 @@ public abstract class ArchiveTests : IDisposable
             File.SetLastWriteTime(file, file.EndsWith(".txt") ? TextDate : TextDate.AddMonths(6));
     }
 
-    public void Dispose() => Directory.Delete(_root, true);
+    public void Dispose() => Others.DeleteFolder(_root);
 
     protected string At(string name) => Path.Combine(_root, name);
 
@@ -157,6 +157,46 @@ public sealed class ForeignReadTests : ArchiveTests
         AssertClean(ArchiveReader.Extract(At(name), At("out")));
         AssertSameAsData(At("out/data"));
     }
+
+    private string[] Files(string zip) => ArchiveReader.List(At(zip)).Items.Where(i => !i.IsDirectory).Select(i => i.Path).Order(StringComparer.Ordinal).ToArray();
+
+    // File Explorer writes names the same way.
+    [SevenZipFact]
+    public void Accented_names_are_right_without_a_word_about_utf8()
+    {
+        File.WriteAllText(Path.Combine(_data, "größe é.txt"), "x");
+        SevenZipOk("a", "z.zip", _data);
+        Assert.Contains("data/größe é.txt", Files("z.zip"));
+        AssertClean(ArchiveReader.Extract(At("z.zip"), At("out")));
+        AssertSameAsData(At("out/data"));
+        ZipBuilder.Delete(At("z.zip"), ["data/größe é.txt"]);
+        Assert.Equal(["data/hello.txt", "data/sub/random.bin", "data/sub/zero.bin", "data/ünïcödé 日本.txt"], Files("z.zip"));
+    }
+
+    [Theory]
+    [InlineData(3, true, false)]
+    [InlineData(19, true, false)]
+    [InlineData(0, false, true)]
+    [InlineData(3, false, true)]
+    public void Unmarked_utf8_names_are_recognized(byte system, bool isUtf8, bool withField)
+    {
+        ForeignZip.Write(At("z.zip"), ["größe.txt", "имя.txt", "日本\\plain.txt"], system, isUtf8, withField);
+        Assert.Equal(["größe.txt", "имя.txt", "日本/plain.txt"], Files("z.zip"));
+        AssertClean(ArchiveReader.Test(At("z.zip")));
+        ZipBuilder.Delete(At("z.zip"), ["日本", "größe.txt"]);
+        Assert.Equal(["имя.txt"], Files("z.zip"));
+    }
+
+    [Fact]
+    public void Field_with_a_utf8_name_counts_only_for_the_name_it_was_made_for()
+    {
+        ForeignZip.Write(At("z.zip"), ["größe.txt"], withField: true);
+        // A program that does not know the field gives the file another name.
+        var zip = File.ReadAllBytes(At("z.zip"));
+        foreach (var at in Enumerable.Range(0, zip.Length - 2).Where(i => zip[i] == 'g' && zip[i + 1] == 'r' && zip[i + 2] == 0x94).ToList()) zip[at] = (byte)'G';
+        File.WriteAllBytes(At("z.zip"), zip);
+        Assert.Equal(["Größe.txt"], Files("z.zip"));
+    }
 }
 
 public sealed class BehaviourTests : ArchiveTests
@@ -260,14 +300,9 @@ public sealed class SafetyTests : ArchiveTests
         File.WriteAllBytes(At("big.bin"), System.Security.Cryptography.RandomNumberGenerator.GetBytes(60_000_000));
         entries++;
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            ZipBuilder.Add(At("a.zip"), [At("big.bin")], progress: new CancelOnReport(mid), token: mid.Token));
+            ZipBuilder.Add(At("a.zip"), [At("big.bin")], progress: new OnReport(mid.Cancel), token: mid.Token));
         Assert.Equal(before, File.ReadAllBytes(At("a.zip")));
         Assert.Equal(entries, Directory.GetFileSystemEntries(_root).Length);
-    }
-
-    private sealed class CancelOnReport(CancellationTokenSource cts) : IProgress<ProgressInfo>
-    {
-        public void Report(ProgressInfo value) => cts.Cancel();
     }
 
     [Fact]
@@ -277,13 +312,6 @@ public sealed class SafetyTests : ArchiveTests
         File.WriteAllText(At("a.zip") + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
         ArchiveReader.Extract(At("a.zip"), At("out"));
         Assert.Contains("ZoneId=3", File.ReadAllText(At("out/hello.txt") + ":Zone.Identifier"));
-    }
-
-    [Fact]
-    public void Accented_password_is_refused_when_creating()
-    {
-        Assert.Throws<ArgumentException>(() => ZipBuilder.Create(At("a.zip"), [_data], new ZipOptions(Password: "pässword")));
-        Assert.False(File.Exists(At("a.zip")));
     }
 
     [SevenZipFact]

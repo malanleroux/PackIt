@@ -5,12 +5,6 @@ namespace PackIt.Tests;
 /// <summary>Things that change while PackIt is working: the zip, the files that go into it, and the user's mind.</summary>
 public sealed class MeanwhileTests : ArchiveTests
 {
-    private sealed class OnReport(Action action) : IProgress<ProgressInfo>
-    {
-        private int _done;
-        public void Report(ProgressInfo value) { if (Interlocked.Exchange(ref _done, 1) == 0) action(); }
-    }
-
     private string BigFile(string name, int parts = 10)
     {
         // Large enough that work on it is still going on when the first progress is reported.
@@ -60,10 +54,56 @@ public sealed class MeanwhileTests : ArchiveTests
     public void Zip_that_another_program_reads_for_a_moment_can_still_be_changed()
     {
         ZipBuilder.Create(At("z.zip"), [TextFile("old.txt")]);
-        var scanner = File.Open(At("z.zip"), FileMode.Open, FileAccess.Read, FileShare.Read);
-        _ = Task.Delay(400).ContinueWith(_ => scanner.Dispose(), TaskScheduler.Default);
+        Others.Hold(At("z.zip"), 400);
         ZipBuilder.Add(At("z.zip"), [TextFile("new.txt")]);
         Assert.Equal(["new.txt", "old.txt"], Names("z.zip"));
+    }
+
+    [Fact]
+    public void Temporary_file_that_another_program_reads_for_a_moment_is_still_deleted()
+    {
+        ZipBuilder.Create(At("z.zip"), [TextFile("old.txt")]);
+        // Takes the file with the new data as soon as that is possible, which is when it is copied into the zip.
+        var (isHeld, isDone) = (false, false);
+        var scanner = new Thread(() =>
+        {
+            while (!isHeld && !isDone)
+                foreach (var added in Directory.GetFiles(_root, ".packit-*2"))
+                    try { Others.Hold(added, 600, FileShare.ReadWrite); isHeld = true; }
+                    catch (IOException) { /* still being written */ }
+        }) { Priority = ThreadPriority.Highest };
+        scanner.Start();
+        ZipBuilder.Add(At("z.zip"), [BigFile("big.bin", 1)]);
+        isDone = true;
+        scanner.Join();
+        Assert.True(isHeld);
+        Assert.Equal(["big.bin", "old.txt"], Names("z.zip"));
+        Assert.Empty(Directory.GetFiles(_root, ".packit-*"));
+    }
+
+    /// <summary>A selection that is cancelled when it is used.</summary>
+    private sealed class CancelWhenUsed(CancellationTokenSource cancel, params string[] paths) : IReadOnlyCollection<string>
+    {
+        public int Count => paths.Length;
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public IEnumerator<string> GetEnumerator()
+        {
+            cancel.Cancel();
+            return ((IEnumerable<string>)paths).GetEnumerator();
+        }
+    }
+
+    [Theory]
+    [InlineData("a.txt")]
+    [InlineData("a.txt", "b.txt")]
+    public void Cancelling_a_deletion_deletes_nothing(params string[] paths)
+    {
+        ZipBuilder.Create(At("z.zip"), [TextFile("a.txt"), TextFile("b.txt")]);
+        using var cancel = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() => ZipBuilder.Delete(At("z.zip"), new CancelWhenUsed(cancel, paths), token: cancel.Token));
+        Assert.Equal(["a.txt", "b.txt"], Names("z.zip"));
+        Assert.Empty(Directory.GetFiles(_root, ".packit-*"));
     }
 
     [Fact]

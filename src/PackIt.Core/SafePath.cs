@@ -21,6 +21,11 @@ public static class SafePath
         return string.Join('/', parts.Where(p => p is not ("." or "..")).Select(CleanSegment));
     }
 
+    /// <summary>Whether Windows allows this as the name of one file or folder.</summary>
+    public static bool IsValidName(string name) => name.Length > 0 && !name.Contains('/') && Normalize(name) == name;
+
+    public static string InvalidName => T("Windows does not allow this name. It cannot be empty, end with a dot or a space, or contain any of these characters: \\ / : * ? \" < > |");
+
     private static string CleanSegment(string segment)
     {
         var chars = segment.Select(c => c < 32 || Invalid.Contains(c) ? '_' : c).ToArray();

@@ -56,11 +56,11 @@ internal sealed class UpdateCheck(string settings, Version current, HttpMessageH
         question.Headers.UserAgent.ParseAdd("PackIt");
         HttpResponseMessage answer;
         try { answer = await client.SendAsync(question); }
-        catch (OperationCanceledException ex) { throw new HttpRequestException("GitHub did not answer in time.", ex); }
+        catch (OperationCanceledException ex) { throw new HttpRequestException(T("GitHub did not answer in time."), ex); }
         using (answer)
         {
             if (answer.StatusCode is not (HttpStatusCode.Found or HttpStatusCode.MovedPermanently) || VersionIn(answer.Headers.Location) is not { } newest)
-                throw new HttpRequestException("GitHub did not tell the newest version.");
+                throw new HttpRequestException(T("GitHub did not tell the newest version."));
             Registry.SetValue(settings, NewestValue, newest.ToString());
             Registry.SetValue(settings, LastValue, now().Ticks, RegistryValueKind.QWord);
             return newest > Current ? newest : null;

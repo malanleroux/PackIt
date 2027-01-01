@@ -6,12 +6,12 @@ namespace PackIt;
 internal sealed class SetupDialog : RowDialog
 {
     private readonly TextBox _folder = new();
-    private readonly CheckBox _desktop = new() { Text = "Put a shortcut on the &desktop", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
-    private readonly CheckBox _updates = new() { Text = "Tell me when there is a &new version", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+    private readonly CheckBox _desktop = new() { Text = T("Put a shortcut on the &desktop"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+    private readonly CheckBox _updates = new() { Text = T("Tell me when there is a &new version"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
     private readonly UpdateCheck _updateCheck = UpdateCheck.ForThisUser();
     private readonly Installer _installer;
 
-    private SetupDialog(Installer installer) : base("PackIt Setup", installer.InstalledFolder is null ? "&Install" : "&Update")
+    private SetupDialog(Installer installer) : base(T("PackIt Setup"), installer.InstalledFolder is null ? T("&Install") : T("&Update"))
     {
         _installer = installer;
         var installed = installer.InstalledFolder;
@@ -20,9 +20,9 @@ internal sealed class SetupDialog : RowDialog
         _folder.ReadOnly = installed is not null;
         _desktop.Checked = installed is not null && installer.HasDesktopShortcut(installed);
         Wide(Plain(installed is null
-            ? $"This installs PackIt {Application.ProductVersion.Split('+')[0]} for your own Windows account. It adds PackIt to the Start menu."
-            : $"PackIt is installed already. This replaces it by version {Application.ProductVersion.Split('+')[0]}. Your options stay as they are."));
-        Row("&Folder:", installed is null ? WithButton(_folder, Browse) : _folder);
+            ? T($"This installs PackIt {Application.ProductVersion.Split('+')[0]} for your own Windows account. It adds PackIt to the Start menu.")
+            : T($"PackIt is installed already. This replaces it by version {Application.ProductVersion.Split('+')[0]}. Your options stay as they are.")));
+        Row(T("&Folder:"), installed is null ? WithButton(_folder, Browse) : _folder);
         Wide(_desktop);
         _updates.Checked = _updateCheck.IsEnabled;
         _updates.AccessibleDescription = OptionsDialog.UpdatePrivacy;
@@ -39,22 +39,22 @@ internal sealed class SetupDialog : RowDialog
     {
         using var dialog = new SetupDialog(Installer.ForThisUser());
         if (dialog.ShowOver(null) != DialogResult.OK) return;
-        const string open = "Open PackIt";
-        if (Messages.Show(null, "PackIt is installed. You can find it in the Start menu.\n\nTo see PackIt in File Explorer when you right-click files, open it and choose Options.",
-                StockIconId.Info, open, "Close") == open)
+        string open = T("Open PackIt");
+        if (Messages.Show(null, T("PackIt is installed. You can find it in the Start menu.\n\nTo see PackIt in File Explorer when you right-click files, open it and choose Options."),
+                StockIconId.Info, open, T("Close")) == open)
             Process.Start(Path.Combine(dialog.Folder, Installer.ProgramName)).Dispose();
     }
 
     public static void Uninstall()
     {
         var installer = Installer.ForThisUser();
-        if (installer.InstalledFolder is null) throw new IOException("PackIt is not installed.");
-        const string uninstall = "Uninstall";
-        if (Messages.Show(null, "Do you want to uninstall PackIt?\n\nYour archives stay where they are.", StockIconId.Help, uninstall, "Cancel") != uninstall) return;
+        if (installer.InstalledFolder is null) throw new IOException(T("PackIt is not installed."));
+        string uninstall = T("Uninstall");
+        if (Messages.Show(null, T("Do you want to uninstall PackIt?\n\nYour archives stay where they are."), StockIconId.Help, uninstall, T("Cancel")) != uninstall) return;
         var program = installer.Uninstall();
         Settings.Delete();
         RightClickMenu.TellExplorer();
-        Messages.Show(null, "PackIt was uninstalled.", StockIconId.Info);
+        Messages.Show(null, T("PackIt was uninstalled."), StockIconId.Info);
         Installer.DeleteWhenClosed(program);
     }
 
@@ -62,13 +62,13 @@ internal sealed class SetupDialog : RowDialog
 
     private void Browse()
     {
-        using var dialog = new FolderBrowserDialog { UseDescriptionForTitle = true, Description = "Install PackIt in" };
+        using var dialog = new FolderBrowserDialog { UseDescriptionForTitle = true, Description = T("Install PackIt in") };
         if (dialog.ShowDialog(this) == DialogResult.OK) _folder.Text = Path.Combine(dialog.SelectedPath, "PackIt");
     }
 
     private void Install()
     {
-        if (!Path.IsPathFullyQualified(Folder)) { Reject("Enter a full folder path."); return; }
+        if (!Path.IsPathFullyQualified(Folder)) { Reject(T("Enter a full folder path.")); return; }
         UseWaitCursor = true;
         try
         {
@@ -77,7 +77,7 @@ internal sealed class SetupDialog : RowDialog
             _updateCheck.IsEnabled = _updates.Checked;
             RightClickMenu.TellExplorer();
         }
-        catch (UnauthorizedAccessException) { Reject("Windows does not let you change that folder. Choose another one, such as the one that was suggested."); }
+        catch (UnauthorizedAccessException) { Reject(T("Windows does not let you change that folder. Choose another one, such as the one that was suggested.")); }
         catch (Exception ex) when (Messages.IsForUser(ex) || ex is System.Runtime.InteropServices.COMException) { Reject(ex.Message); }
         finally { UseWaitCursor = false; }
     }

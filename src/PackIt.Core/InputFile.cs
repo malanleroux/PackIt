@@ -14,5 +14,5 @@ internal sealed record InputFile(string EntryName, string SourcePath, bool IsDir
     }
 
     public ArchiveException BecameSmaller() =>
-        new($"{SourcePath} became smaller while it was being compressed. Try again when no other program is changing it.");
+        new(T($"{SourcePath} became smaller while it was being compressed. Try again when no other program is changing it."));
 }

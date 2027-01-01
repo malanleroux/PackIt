@@ -7,28 +7,37 @@ internal static class TarGzWriter
 {
     public static void Write(Stream output, IReadOnlyList<InputFile> inputs, ZipLevel level, ProgressTracker tracker)
     {
-        using var gzip = new ParallelGzipStream(output, level);
-        using (var tar = new TarWriter(gzip, TarEntryFormat.Pax, leaveOpen: true))
-        {
-            foreach (var input in inputs)
-            {
-                tracker.StartFile(input.EntryName);
-                var entry = new PaxTarEntry(input.IsDirectory ? TarEntryType.Directory : TarEntryType.RegularFile, input.EntryName)
-                {
-                    ModificationTime = input.Modified,
-                    Mode = (UnixFileMode)Convert.ToInt32(input.IsDirectory ? "755" : "644", 8),
-                };
-                if (input.IsDirectory)
-                {
-                    tar.WriteEntry(entry);
-                    continue;
-                }
-                using var file = new FixedSizeStream(input, tracker);
-                entry.DataStream = file;
-                tar.WriteEntry(entry);
-            }
-        }
+        using var gzip = new ParallelGzipStream(output, level, tracker);
+        WriteFiles(gzip, inputs, tracker);
         gzip.Complete();
+    }
+
+    /// <summary>Writes a tar without compression, or the rest of one.</summary>
+    public static void WriteFiles(Stream output, IReadOnlyList<InputFile> inputs, ProgressTracker tracker)
+    {
+        if (inputs.Count == 0)
+        {
+            output.Write(new byte[2 * TarHeader.BlockSize]); // the mark for the end, which the library leaves out then
+            return;
+        }
+        using var tar = new TarWriter(output, TarEntryFormat.Pax, leaveOpen: true);
+        foreach (var input in inputs)
+        {
+            tracker.StartFile(input.EntryName);
+            var entry = new PaxTarEntry(input.IsDirectory ? TarEntryType.Directory : TarEntryType.RegularFile, input.EntryName)
+            {
+                ModificationTime = input.Modified,
+                Mode = (UnixFileMode)Convert.ToInt32(input.IsDirectory ? "755" : "644", 8),
+            };
+            if (input.IsDirectory)
+            {
+                tar.WriteEntry(entry);
+                continue;
+            }
+            using var file = new FixedSizeStream(input, tracker);
+            entry.DataStream = file;
+            tar.WriteEntry(entry);
+        }
     }
 
     /// <summary>A file as large as it is now, even while another program adds to it. The size comes before the data in a tar.</summary>
@@ -88,10 +97,10 @@ internal sealed class ParallelGzipStream : Stream
     private uint _crc;
     private long _length;
 
-    public ParallelGzipStream(Stream output, ZipLevel level)
+    public ParallelGzipStream(Stream output, ZipLevel level, ProgressTracker tracker)
     {
         _output = output;
-        _compressor = new PartCompressor(PackMethod.Deflate, level, asIs: false);
+        _compressor = new PartCompressor(PackMethod.Deflate, level, tracker.Check, asIs: false);
         _buffer = PartCompressor.Rent(_compressor.PartSize);
         _jobs = new OrderedJobs<Part>(OrderedJobs<Part>.AllCores * 2, part =>
         {

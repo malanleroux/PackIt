@@ -53,6 +53,7 @@ internal sealed unsafe partial class ExplorerMenu(string registration) : IShellE
         }
         // For one shortcut, Windows asks again with the file or folder that it points to, which is what the user means.
         if (_files is [var only] && PointsToFile(only)) return 0;
+        Texts.Refresh(); // File Explorer stays open for days, and the language may have been changed since the last time
         var entries = EntriesFor(MenuEntry.For);
         if (entries.Count == 0 || firstId + entries.Count > lastId) return 0;
 

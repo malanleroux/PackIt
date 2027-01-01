@@ -10,7 +10,7 @@
     <Version>1.1.0</Version>
     <ApplicationIcon>Assets\PackIt.ico</ApplicationIcon>
     <!-- Used by "dotnet publish": one exe that needs nothing installed. -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -26,17 +26,22 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PackIt.Core\PackIt.Core.csproj" />
+    <!-- T("...") gives a text in the language of the user. -->
+    <Using Include="PackIt.Core.Texts" Static="true" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The helper that shows the right-click menu is packed into PackIt.exe. BuildMenu makes it. -->
+    <!-- Two small programs are packed into PackIt.exe: the helper that shows the right-click menu, and packit.exe for the command line.
+         BuildHelpers makes them. -->
     <ProjectReference Include="..\PackIt.Menu\PackIt.Menu.csproj" ReferenceOutputAssembly="false" BuildReference="false" />
-    <EmbeddedResource Include="..\PackIt.Menu\bin\Release\net10.0-windows\win-x64\native\PackIt.Menu.dll" LogicalName="PackIt.Menu.dll" />
+    <EmbeddedResource Include="..\PackIt.Menu\bin\Release\net10.0-windows\$(RuntimeIdentifier)\native\PackIt.Menu.dll" LogicalName="PackIt.Menu.dll" />
+    <ProjectReference Include="..\PackIt.Console\PackIt.Console.csproj" ReferenceOutputAssembly="false" BuildReference="false" Private="false" />
+    <EmbeddedResource Include="..\PackIt.Console\bin\Release\net10.0-windows\win-x64\native\packit.exe" LogicalName="packit.exe" />
   </ItemGroup>
 
   <!-- Always the final version. A normal project reference does not do this when a whole solution is built, or in Visual Studio. -->
-  <Target Name="BuildMenu" BeforeTargets="PrepareResources">
-    <MSBuild Projects="..\PackIt.Menu\PackIt.Menu.csproj" Targets="Publish" Properties="Configuration=Release" RemoveProperties="PublishDir" />
+  <Target Name="BuildHelpers" BeforeTargets="PrepareResources">
+    <MSBuild Projects="..\PackIt.Menu\PackIt.Menu.csproj;..\PackIt.Console\PackIt.Console.csproj" BuildInParallel="true" Targets="Publish" Properties="Configuration=Release" RemoveProperties="PublishDir" />
   </Target>
 
   <!-- The setup file is the same program. It installs itself when "setup" is in its name. -->

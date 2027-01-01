@@ -43,7 +43,7 @@ internal static class Program
             Application.Run(window);
             SetColours();
         } while (window.Reopen);
-        MainForm.DeleteTempFolders();
+        TempFolders.Delete();
     }
 
     private static void SetColours() => Application.SetColorMode(Settings.IsDark ? SystemColorMode.Dark : SystemColorMode.Classic);
